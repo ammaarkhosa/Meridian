@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Logo } from "@/components/brand/logo";
@@ -27,6 +28,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
 }
 
 async function InviteContent({ params }: { params: Promise<{ token: string }> }) {
+  await connection();
   const [{ token }, session] = await Promise.all([params, getSession()]);
   const invitation = await getInvitationByToken(token);
 

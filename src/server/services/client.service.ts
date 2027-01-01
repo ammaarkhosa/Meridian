@@ -264,7 +264,7 @@ export async function updateClient(
           ...(input.dealValueCents !== undefined ? { dealValueCents: input.dealValueCents } : {}),
           notes: input.notes || null,
         })
-        .where(eq(clients.id, current.id))
+        .where(and(eq(clients.id, current.id), eq(clients.organizationId, input.organizationId)))
         .returning();
 
       await recordActivity(
@@ -363,7 +363,7 @@ export async function updateClientPipeline(
         status: nextStatus,
         ...(input.dealValueCents !== undefined ? { dealValueCents: input.dealValueCents } : {}),
       })
-      .where(eq(clients.id, current.id))
+      .where(and(eq(clients.id, current.id), eq(clients.organizationId, input.organizationId)))
       .returning();
 
     await recordActivity(

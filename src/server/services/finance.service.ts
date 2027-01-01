@@ -280,7 +280,9 @@ export async function reviewTimeEntry(
         approvedById: actorId,
         approvedAt: new Date(),
       })
-      .where(eq(timeEntries.id, existing.entry.id))
+      .where(
+        and(eq(timeEntries.id, existing.entry.id), eq(timeEntries.organizationId, organizationId)),
+      )
       .returning();
 
     await recordActivity(
@@ -331,7 +333,11 @@ export async function deleteTimeEntry(
   }
 
   await db.transaction(async (tx) => {
-    await tx.delete(timeEntries).where(eq(timeEntries.id, existing.entry.id));
+    await tx
+      .delete(timeEntries)
+      .where(
+        and(eq(timeEntries.id, existing.entry.id), eq(timeEntries.organizationId, organizationId)),
+      );
 
     await recordActivity(
       {
@@ -520,7 +526,7 @@ export async function reviewExpense(
         approvedById: actorId,
         approvedAt: new Date(),
       })
-      .where(eq(expenses.id, existing.expense.id))
+      .where(and(eq(expenses.id, existing.expense.id), eq(expenses.organizationId, organizationId)))
       .returning();
 
     await recordActivity(
@@ -576,7 +582,11 @@ export async function deleteExpense(
   }
 
   await db.transaction(async (tx) => {
-    await tx.delete(expenses).where(eq(expenses.id, existing.expense.id));
+    await tx
+      .delete(expenses)
+      .where(
+        and(eq(expenses.id, existing.expense.id), eq(expenses.organizationId, organizationId)),
+      );
 
     await recordActivity(
       {

@@ -10,17 +10,12 @@ import { siteConfig } from "@/config/site";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { env } from "@/lib/env";
+import { getTrustedOrigins } from "@/lib/origins";
 
-const trustedOrigins = Array.from(
-  new Set(
-    [
-      env.NEXT_PUBLIC_APP_URL,
-      env.BETTER_AUTH_URL,
-      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
-      process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : undefined,
-    ].filter((origin): origin is string => Boolean(origin)),
-  ),
-);
+const trustedOrigins = getTrustedOrigins();
+const useSecureCookies =
+  env.NODE_ENV === "production" &&
+  (env.BETTER_AUTH_URL.startsWith("https://") || Boolean(process.env.VERCEL));
 
 export const auth = betterAuth({
   appName: siteConfig.name,
@@ -117,7 +112,14 @@ export const auth = betterAuth({
     cookieCache: { enabled: true, maxAge: 60 * 5 },
   },
   advanced: {
-    useSecureCookies: env.NODE_ENV === "production",
+    cookiePrefix: "meridian",
+    useSecureCookies,
+    defaultCookieAttributes: {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: useSecureCookies,
+      path: "/",
+    },
   },
   // `nextCookies` must be the last plugin so Server Actions can set cookies.
   plugins: [nextCookies()],

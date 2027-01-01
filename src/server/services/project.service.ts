@@ -511,7 +511,7 @@ export async function updateProject(
           completedAt,
           leadId,
         })
-        .where(eq(projects.id, current.id))
+        .where(and(eq(projects.id, current.id), eq(projects.organizationId, input.organizationId)))
         .returning();
 
       // Ensure a newly designated lead is also listed in project_members
@@ -700,6 +700,7 @@ export async function updateProjectMember(
       and(
         eq(projectMembers.id, input.projectMemberId),
         eq(projectMembers.projectId, input.projectId),
+        eq(projectMembers.organizationId, input.organizationId),
       ),
     )
     .limit(1);
@@ -717,7 +718,12 @@ export async function updateProjectMember(
         // A lead without budget access receives a redacted null. Leave the stored rate untouched.
         ...(canViewBudget ? { hourlyRateCents: input.hourlyRateCents ?? null } : {}),
       })
-      .where(eq(projectMembers.id, target.member.id))
+      .where(
+        and(
+          eq(projectMembers.id, target.member.id),
+          eq(projectMembers.organizationId, input.organizationId),
+        ),
+      )
       .returning();
 
     await recordActivity(
@@ -754,7 +760,13 @@ export async function removeProjectMember(
     .select({ member: projectMembers, userName: user.name })
     .from(projectMembers)
     .innerJoin(user, eq(projectMembers.userId, user.id))
-    .where(and(eq(projectMembers.id, projectMemberId), eq(projectMembers.projectId, projectId)))
+    .where(
+      and(
+        eq(projectMembers.id, projectMemberId),
+        eq(projectMembers.projectId, projectId),
+        eq(projectMembers.organizationId, organizationId),
+      ),
+    )
     .limit(1);
 
   if (!target) {
@@ -762,10 +774,20 @@ export async function removeProjectMember(
   }
 
   await db.transaction(async (tx) => {
-    await tx.delete(projectMembers).where(eq(projectMembers.id, target.member.id));
+    await tx
+      .delete(projectMembers)
+      .where(
+        and(
+          eq(projectMembers.id, target.member.id),
+          eq(projectMembers.organizationId, organizationId),
+        ),
+      );
 
     if (project.leadId === target.member.userId) {
-      await tx.update(projects).set({ leadId: null }).where(eq(projects.id, project.id));
+      await tx
+        .update(projects)
+        .set({ leadId: null })
+        .where(and(eq(projects.id, project.id), eq(projects.organizationId, organizationId)));
     }
 
     await recordActivity(

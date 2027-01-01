@@ -337,7 +337,12 @@ export async function toggleAutomationRule(
     const [updated] = await tx
       .update(automationRules)
       .set({ enabled: input.enabled })
-      .where(eq(automationRules.id, existing.id))
+      .where(
+        and(
+          eq(automationRules.id, existing.id),
+          eq(automationRules.organizationId, input.organizationId),
+        ),
+      )
       .returning();
 
     await recordActivity(
@@ -380,7 +385,14 @@ export async function deleteAutomationRule(
   }
 
   await db.transaction(async (tx) => {
-    await tx.delete(automationRules).where(eq(automationRules.id, existing.id));
+    await tx
+      .delete(automationRules)
+      .where(
+        and(
+          eq(automationRules.id, existing.id),
+          eq(automationRules.organizationId, organizationId),
+        ),
+      );
     await recordActivity(
       {
         organizationId,
@@ -487,7 +499,9 @@ export async function evaluateAutomations(event: AutomationEvent): Promise<numbe
     const [proj] = await db
       .select({ leadId: projects.leadId })
       .from(projects)
-      .where(eq(projects.id, event.projectId))
+      .where(
+        and(eq(projects.id, event.projectId), eq(projects.organizationId, event.organizationId)),
+      )
       .limit(1);
     cachedProjectLeadId = proj?.leadId ?? null;
     return cachedProjectLeadId;
@@ -644,7 +658,12 @@ export async function evaluateAutomations(event: AutomationEvent): Promise<numbe
           runCount: sql`${automationRules.runCount} + 1`,
           lastRunAt: new Date(),
         })
-        .where(eq(automationRules.id, rule.id));
+        .where(
+          and(
+            eq(automationRules.id, rule.id),
+            eq(automationRules.organizationId, event.organizationId),
+          ),
+        );
       executedCount += 1;
     }
   }

@@ -216,7 +216,12 @@ export async function createApprovalRequest(
       .returning();
 
     if (documentId) {
-      await tx.update(documents).set({ status: "in_review" }).where(eq(documents.id, documentId));
+      await tx
+        .update(documents)
+        .set({ status: "in_review" })
+        .where(
+          and(eq(documents.id, documentId), eq(documents.organizationId, input.organizationId)),
+        );
     }
 
     await recordActivity(
@@ -296,7 +301,12 @@ export async function decideApproval(
         decidedById: actorId,
         decidedAt: new Date(),
       })
-      .where(eq(approvals.id, existing.approval.id))
+      .where(
+        and(
+          eq(approvals.id, existing.approval.id),
+          eq(approvals.organizationId, input.organizationId),
+        ),
+      )
       .returning();
 
     // Synchronize linked document status automatically
@@ -306,7 +316,12 @@ export async function decideApproval(
         .set({
           status: input.decision === "approved" ? "approved" : "draft",
         })
-        .where(eq(documents.id, existing.approval.documentId));
+        .where(
+          and(
+            eq(documents.id, existing.approval.documentId),
+            eq(documents.organizationId, input.organizationId),
+          ),
+        );
     }
 
     await recordActivity(
@@ -388,7 +403,10 @@ export async function cancelApproval(
   }
 
   await db.transaction(async (tx) => {
-    await tx.update(approvals).set({ status: "canceled" }).where(eq(approvals.id, existing.id));
+    await tx
+      .update(approvals)
+      .set({ status: "canceled" })
+      .where(and(eq(approvals.id, existing.id), eq(approvals.organizationId, organizationId)));
 
     await recordActivity(
       {

@@ -240,7 +240,9 @@ export async function updateMilestone(
         dueDate: input.dueDate !== undefined ? input.dueDate || null : existing.dueDate,
         completedAt,
       })
-      .where(eq(milestones.id, existing.id))
+      .where(
+        and(eq(milestones.id, existing.id), eq(milestones.organizationId, input.organizationId)),
+      )
       .returning();
 
     await recordActivity(
@@ -280,7 +282,9 @@ export async function deleteMilestone(
   await assertCanManageProjectMilestones(actorId, organizationId, existing.projectId);
 
   await db.transaction(async (tx) => {
-    await tx.delete(milestones).where(eq(milestones.id, existing.id));
+    await tx
+      .delete(milestones)
+      .where(and(eq(milestones.id, existing.id), eq(milestones.organizationId, organizationId)));
 
     await recordActivity(
       {

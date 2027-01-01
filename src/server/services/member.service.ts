@@ -339,7 +339,12 @@ export async function acceptInvitation(
       await tx
         .update(organizationInvitations)
         .set({ status: "expired" })
-        .where(eq(organizationInvitations.id, inv.invitation.id));
+        .where(
+          and(
+            eq(organizationInvitations.id, inv.invitation.id),
+            eq(organizationInvitations.organizationId, inv.organization.id),
+          ),
+        );
       throw new AppError("CONFLICT", "This invitation has expired. Ask an admin for a new link.");
     }
 
@@ -365,7 +370,12 @@ export async function acceptInvitation(
       await tx
         .update(organizationMembers)
         .set({ status: "active", role: inv.invitation.role })
-        .where(eq(organizationMembers.id, existingMember.id));
+        .where(
+          and(
+            eq(organizationMembers.id, existingMember.id),
+            eq(organizationMembers.organizationId, inv.organization.id),
+          ),
+        );
     } else {
       await tx.insert(organizationMembers).values({
         id: createId("mem"),
@@ -379,7 +389,12 @@ export async function acceptInvitation(
     await tx
       .update(organizationInvitations)
       .set({ status: "accepted", acceptedAt: new Date() })
-      .where(eq(organizationInvitations.id, inv.invitation.id));
+      .where(
+        and(
+          eq(organizationInvitations.id, inv.invitation.id),
+          eq(organizationInvitations.organizationId, inv.organization.id),
+        ),
+      );
 
     await tx
       .insert(userProfiles)
@@ -472,7 +487,12 @@ export async function updateMemberRole(
     await tx
       .update(organizationMembers)
       .set({ role: nextRole })
-      .where(eq(organizationMembers.id, target.member.id));
+      .where(
+        and(
+          eq(organizationMembers.id, target.member.id),
+          eq(organizationMembers.organizationId, organizationId),
+        ),
+      );
 
     await recordActivity(
       {
@@ -556,7 +576,14 @@ export async function removeMember(
       }
     }
 
-    await tx.delete(organizationMembers).where(eq(organizationMembers.id, target.member.id));
+    await tx
+      .delete(organizationMembers)
+      .where(
+        and(
+          eq(organizationMembers.id, target.member.id),
+          eq(organizationMembers.organizationId, organizationId),
+        ),
+      );
 
     await recordActivity(
       {

@@ -609,7 +609,7 @@ export async function updateTask(
             : existing.task.estimatedMinutes,
         completedAt,
       })
-      .where(eq(tasks.id, existing.task.id))
+      .where(and(eq(tasks.id, existing.task.id), eq(tasks.organizationId, input.organizationId)))
       .returning();
 
     await recordActivity(
@@ -689,6 +689,7 @@ export async function moveTask(
         .from(tasks)
         .where(
           and(
+            eq(tasks.organizationId, input.organizationId),
             eq(tasks.projectId, existing.task.projectId),
             eq(tasks.status, input.status),
             isNull(tasks.parentTaskId),
@@ -707,7 +708,7 @@ export async function moveTask(
     const [updated] = await tx
       .update(tasks)
       .set({ status: input.status, position: targetPosition, completedAt })
-      .where(eq(tasks.id, existing.task.id))
+      .where(and(eq(tasks.id, existing.task.id), eq(tasks.organizationId, input.organizationId)))
       .returning();
 
     if (statusChanged) {
@@ -797,7 +798,9 @@ export async function deleteTask(
   const taskKey = `${existing.projectKey}-${existing.task.number}`;
 
   await db.transaction(async (tx) => {
-    await tx.delete(tasks).where(eq(tasks.id, existing.task.id));
+    await tx
+      .delete(tasks)
+      .where(and(eq(tasks.id, existing.task.id), eq(tasks.organizationId, organizationId)));
 
     await recordActivity(
       {
@@ -856,7 +859,12 @@ export async function addTaskDependency(
   const existingDeps = await db
     .select({ taskId: taskDependencies.taskId, dependsOnTaskId: taskDependencies.dependsOnTaskId })
     .from(taskDependencies)
-    .where(eq(taskDependencies.projectId, projectId));
+    .where(
+      and(
+        eq(taskDependencies.projectId, projectId),
+        eq(taskDependencies.organizationId, organizationId),
+      ),
+    );
 
   if (existingDeps.some((d) => d.taskId === taskId && d.dependsOnTaskId === dependsOnTaskId)) {
     throw new AppError("CONFLICT", "This dependency already exists.");
@@ -947,7 +955,11 @@ export async function removeTaskDependency(
   }
 
   await db.transaction(async (tx) => {
-    await tx.delete(taskDependencies).where(eq(taskDependencies.id, dep.id));
+    await tx
+      .delete(taskDependencies)
+      .where(
+        and(eq(taskDependencies.id, dep.id), eq(taskDependencies.organizationId, organizationId)),
+      );
 
     await recordActivity(
       {

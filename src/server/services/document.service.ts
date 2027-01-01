@@ -303,7 +303,7 @@ export async function updateDocument(
         currentVersionNumber: nextVersionNumber,
         updatedById: actorId,
       })
-      .where(eq(documents.id, current.id))
+      .where(and(eq(documents.id, current.id), eq(documents.organizationId, input.organizationId)))
       .returning();
 
     if (contentOrTitleChanged) {
@@ -371,7 +371,13 @@ export async function restoreDocumentVersion(
   const [targetVersion] = await db
     .select()
     .from(documentVersions)
-    .where(and(eq(documentVersions.id, versionId), eq(documentVersions.documentId, current.id)))
+    .where(
+      and(
+        eq(documentVersions.id, versionId),
+        eq(documentVersions.documentId, current.id),
+        eq(documentVersions.organizationId, organizationId),
+      ),
+    )
     .limit(1);
 
   if (!targetVersion) {
@@ -389,7 +395,7 @@ export async function restoreDocumentVersion(
         currentVersionNumber: nextVersionNumber,
         updatedById: actorId,
       })
-      .where(eq(documents.id, current.id));
+      .where(and(eq(documents.id, current.id), eq(documents.organizationId, organizationId)));
 
     await tx.insert(documentVersions).values({
       id: createId("ver"),
@@ -443,7 +449,9 @@ export async function deleteDocument(
   }
 
   await db.transaction(async (tx) => {
-    await tx.delete(documents).where(eq(documents.id, current.id));
+    await tx
+      .delete(documents)
+      .where(and(eq(documents.id, current.id), eq(documents.organizationId, organizationId)));
     await recordActivity(
       {
         organizationId,

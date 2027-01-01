@@ -256,6 +256,8 @@ export async function deleteTaskComment(
     throw new AppError("FORBIDDEN", "You do not have permission to delete this comment.");
   }
 
-  await db.delete(taskComments).where(eq(taskComments.id, existing.id));
+  await db
+    .delete(taskComments)
+    .where(and(eq(taskComments.id, existing.id), eq(taskComments.organizationId, organizationId)));
   return { projectId: existing.projectId, taskId: existing.taskId };
 }

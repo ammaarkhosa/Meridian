@@ -8,7 +8,7 @@
     "dev": "next dev",
     "build": "npm run lint && next build",
     "start": "next start",
-    "test": "node --conditions=react-server --import tsx --test tests/server.test.ts tests/search-results.test.ts tests/phase-one.test.ts",
+    "test": "node --conditions=react-server --import tsx --test tests/server.test.ts tests/search-results.test.ts tests/phase-one.test.ts tests/phase-two.test.ts",
     "test:browser": "node tests/browser.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint --fix",

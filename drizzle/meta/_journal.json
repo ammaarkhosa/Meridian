@@ -64,6 +64,13 @@
       "when": 1798234327342,
       "tag": "0008_global_search_trgm",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798806447897,
+      "tag": "0009_enable_rls_policies",
+      "breakpoints": true
     }
   ]
 }

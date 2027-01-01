@@ -65,15 +65,21 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       reportType,
     );
 
-    const safeFilename = filename.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const safeFilename =
+      filename
+        .replace(/[/\\]/g, "_")
+        .replace(/[^a-zA-Z0-9._-]/g, "_")
+        .replace(/^\.+/, "")
+        .slice(0, 120) || "meridian-export.csv";
     return new NextResponse(csv, {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="${safeFilename}"`,
-        "Cache-Control": "no-store, max-age=0",
+        "Cache-Control": "no-store, no-cache, must-revalidate, private",
         "X-Content-Type-Options": "nosniff",
-        Vary: "Cookie",
+        "Cross-Origin-Resource-Policy": "same-site",
+        Vary: "Cookie, Origin",
       },
     });
   } catch (error) {
