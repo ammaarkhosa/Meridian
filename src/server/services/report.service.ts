@@ -17,6 +17,7 @@ import {
   timeEntries,
   user,
 } from "@/db/schema";
+import { escapeCsvCell } from "@/server/lib/csv";
 import { assertPermission } from "@/server/lib/permissions";
 
 import { requireWorkspaceContextById } from "./organization.service";
@@ -494,18 +495,6 @@ export async function getWorkspaceAnalytics(
       checks: readinessChecks,
     },
   };
-}
-
-function escapeCsvCell(value: string | number | boolean | null | undefined): string {
-  let str = value === null || value === undefined ? "" : String(value);
-  // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR) before RFC-4180 quoting.
-  if (/^[=+\-@\t\r]/.test(str)) {
-    str = `'${str}`;
-  }
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
 }
 
 export async function exportWorkspaceReportCsv(

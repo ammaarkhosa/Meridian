@@ -83,6 +83,7 @@ export const documents = pgTable(
   (table) => [
     index("documents_org_proj_idx").on(table.organizationId, table.projectId),
     index("documents_org_status_idx").on(table.organizationId, table.status),
+    index("documents_org_updated_idx").on(table.organizationId, table.updatedAt),
   ],
 );
 
@@ -106,6 +107,7 @@ export const documentVersions = pgTable(
   (table) => [
     uniqueIndex("doc_versions_doc_num_uidx").on(table.documentId, table.versionNumber),
     index("doc_versions_doc_idx").on(table.documentId),
+    index("doc_versions_org_idx").on(table.organizationId),
   ],
 );
 
@@ -135,8 +137,11 @@ export const approvals = pgTable(
   },
   (table) => [
     index("approvals_org_status_idx").on(table.organizationId, table.status),
+    index("approvals_org_created_idx").on(table.organizationId, table.createdAt),
     index("approvals_project_idx").on(table.projectId),
     index("approvals_approver_status_idx").on(table.approverId, table.status),
+    index("approvals_document_id_idx").on(table.documentId),
+    index("approvals_milestone_id_idx").on(table.milestoneId),
   ],
 );
 

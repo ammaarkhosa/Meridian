@@ -85,22 +85,27 @@ export const organizationInvitations = pgTable(
   },
   (table) => [
     index("org_invitations_org_id_idx").on(table.organizationId),
+    index("org_invitations_org_status_idx").on(table.organizationId, table.status, table.createdAt),
     index("org_invitations_email_idx").on(table.email),
   ],
 );
 
-export const userProfiles = pgTable("user_profiles", {
-  userId: text("user_id")
-    .primaryKey()
-    .references(() => user.id, { onDelete: "cascade" }),
-  jobTitle: text("job_title"),
-  bio: text("bio"),
-  timezone: text("timezone").default("UTC").notNull(),
-  defaultOrganizationId: text("default_organization_id").references(() => organizations.id, {
-    onDelete: "set null",
-  }),
-  ...timestamps,
-});
+export const userProfiles = pgTable(
+  "user_profiles",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    jobTitle: text("job_title"),
+    bio: text("bio"),
+    timezone: text("timezone").default("UTC").notNull(),
+    defaultOrganizationId: text("default_organization_id").references(() => organizations.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps,
+  },
+  (table) => [index("user_profiles_default_org_idx").on(table.defaultOrganizationId)],
+);
 
 export const organizationsRelations = relations(organizations, ({ one, many }) => ({
   createdBy: one(user, { fields: [organizations.createdById], references: [user.id] }),

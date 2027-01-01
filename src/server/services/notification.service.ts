@@ -70,7 +70,7 @@ export const listUserNotifications = cache(
           and(eq(notifications.userId, userId), eq(notifications.organizationId, organizationId)),
         )
         .orderBy(desc(notifications.createdAt))
-        .limit(limit),
+        .limit(Math.min(Math.max(limit, 1), 100)),
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(notifications)

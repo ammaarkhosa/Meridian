@@ -78,7 +78,7 @@ export async function listInsights(
     .leftJoin(user, eq(aiInsights.createdById, user.id))
     .where(and(...filters))
     .orderBy(desc(aiInsights.createdAt))
-    .limit(options?.limit ?? 10);
+    .limit(Math.min(Math.max(options?.limit ?? 10, 1), 100));
 
   return rows.map((r) => ({
     id: r.insight.id,

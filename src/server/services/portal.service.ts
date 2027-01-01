@@ -95,7 +95,8 @@ export async function getClientPortalData(
       .from(projectMembers)
       .where(
         and(eq(projectMembers.organizationId, organizationId), eq(projectMembers.userId, actorId)),
-      );
+      )
+      .limit(200);
     scopedProjectIds = assigned.map((a) => a.projectId);
     if (scopedProjectIds.length === 0) {
       return {

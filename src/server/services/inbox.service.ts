@@ -60,7 +60,8 @@ export async function getUnifiedInboxData(
       .from(projectMembers)
       .where(
         and(eq(projectMembers.organizationId, organizationId), eq(projectMembers.userId, actorId)),
-      );
+      )
+      .limit(200);
     scopedProjectIds = assigned.map((a) => a.projectId);
   }
 

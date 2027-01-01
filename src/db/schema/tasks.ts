@@ -77,7 +77,11 @@ export const milestones = pgTable(
     createdById: text("created_by_id").references(() => user.id, { onDelete: "set null" }),
     ...timestamps,
   },
-  (table) => [index("milestones_project_pos_idx").on(table.projectId, table.position)],
+  (table) => [
+    index("milestones_project_pos_idx").on(table.projectId, table.position),
+    index("milestones_org_project_idx").on(table.organizationId, table.projectId),
+    index("milestones_org_due_date_idx").on(table.organizationId, table.dueDate),
+  ],
 );
 
 export const tasks = pgTable(
@@ -112,6 +116,8 @@ export const tasks = pgTable(
     uniqueIndex("tasks_project_number_uidx").on(table.projectId, table.number),
     index("tasks_project_status_pos_idx").on(table.projectId, table.status, table.position),
     index("tasks_org_assignee_status_idx").on(table.organizationId, table.assigneeId, table.status),
+    index("tasks_org_updated_idx").on(table.organizationId, table.updatedAt),
+    index("tasks_org_due_date_idx").on(table.organizationId, table.dueDate),
     index("tasks_parent_id_idx").on(table.parentTaskId),
     index("tasks_milestone_id_idx").on(table.milestoneId),
   ],
@@ -140,6 +146,7 @@ export const taskDependencies = pgTable(
   },
   (table) => [
     uniqueIndex("task_deps_pair_uidx").on(table.taskId, table.dependsOnTaskId),
+    index("task_deps_org_project_idx").on(table.organizationId, table.projectId),
     index("task_deps_task_idx").on(table.taskId),
     index("task_deps_depends_on_idx").on(table.dependsOnTaskId),
   ],

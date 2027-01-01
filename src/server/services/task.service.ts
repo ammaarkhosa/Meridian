@@ -269,12 +269,14 @@ export async function listProjectTasks(
           eq(taskDependencies.organizationId, organizationId),
           eq(taskDependencies.projectId, projectId),
         ),
-      ),
+      )
+      .limit(2000),
     db
       .select({ id: user.id, name: user.name })
       .from(organizationMembers)
       .innerJoin(user, eq(organizationMembers.userId, user.id))
-      .where(eq(organizationMembers.organizationId, organizationId)),
+      .where(eq(organizationMembers.organizationId, organizationId))
+      .limit(500),
   ]);
 
   const userMap = new Map(usersRows.map((u) => [u.id, u]));
@@ -307,7 +309,8 @@ export async function listWorkspaceTasks(
       .from(projectMembers)
       .where(
         and(eq(projectMembers.organizationId, organizationId), eq(projectMembers.userId, actorId)),
-      );
+      )
+      .limit(200);
     if (assigned.length === 0) return [];
     filters.push(
       inArray(
@@ -338,12 +341,14 @@ export async function listWorkspaceTasks(
         dependsOnTaskId: taskDependencies.dependsOnTaskId,
       })
       .from(taskDependencies)
-      .where(eq(taskDependencies.organizationId, organizationId)),
+      .where(eq(taskDependencies.organizationId, organizationId))
+      .limit(3000),
     db
       .select({ id: user.id, name: user.name })
       .from(organizationMembers)
       .innerJoin(user, eq(organizationMembers.userId, user.id))
-      .where(eq(organizationMembers.organizationId, organizationId)),
+      .where(eq(organizationMembers.organizationId, organizationId))
+      .limit(500),
   ]);
 
   const userMap = new Map(usersRows.map((u) => [u.id, u]));
@@ -864,7 +869,8 @@ export async function addTaskDependency(
         eq(taskDependencies.projectId, projectId),
         eq(taskDependencies.organizationId, organizationId),
       ),
-    );
+    )
+    .limit(3000);
 
   if (existingDeps.some((d) => d.taskId === taskId && d.dependsOnTaskId === dependsOnTaskId)) {
     throw new AppError("CONFLICT", "This dependency already exists.");

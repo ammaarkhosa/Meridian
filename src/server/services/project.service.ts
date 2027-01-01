@@ -103,7 +103,8 @@ export async function listProjects(
       .from(projectMembers)
       .where(
         and(eq(projectMembers.organizationId, organizationId), eq(projectMembers.userId, actorId)),
-      );
+      )
+      .limit(200);
     if (assigned.length === 0) {
       return [];
     }
@@ -236,8 +237,14 @@ export async function getProjectDetail(
         eq(organizationMembers.userId, projectMembers.userId),
       ),
     )
-    .where(eq(projectMembers.projectId, projectId))
-    .orderBy(asc(projectMembers.addedAt));
+    .where(
+      and(
+        eq(projectMembers.projectId, projectId),
+        eq(projectMembers.organizationId, organizationId),
+      ),
+    )
+    .orderBy(asc(projectMembers.addedAt))
+    .limit(500);
 
   const actorProjectMembership = memberRows.find((m) => m.userId === actorId);
 

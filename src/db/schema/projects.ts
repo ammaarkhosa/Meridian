@@ -82,7 +82,9 @@ export const projects = pgTable(
   (table) => [
     uniqueIndex("projects_org_key_uidx").on(table.organizationId, table.key),
     index("projects_org_status_idx").on(table.organizationId, table.status),
+    index("projects_org_updated_idx").on(table.organizationId, table.updatedAt),
     index("projects_client_id_idx").on(table.clientId),
+    index("projects_lead_id_idx").on(table.leadId),
   ],
 );
 

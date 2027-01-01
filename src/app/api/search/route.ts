@@ -39,7 +39,8 @@ export async function GET(request: Request) {
             "Retry-After": String(rate.retryAfterSec),
             "X-RateLimit-Limit": String(rate.limit),
             "X-RateLimit-Remaining": "0",
-            "Cache-Control": "no-store, max-age=0",
+            "Cache-Control": "no-store, no-cache, must-revalidate, private",
+            Vary: "Cookie, Origin",
           },
         },
       );
@@ -73,10 +74,10 @@ export async function GET(request: Request) {
     return NextResponse.json(result, {
       status: 200,
       headers: {
-        "Cache-Control": "no-store, max-age=0",
+        "Cache-Control": "no-store, no-cache, must-revalidate, private",
         "X-RateLimit-Limit": String(rate.limit),
         "X-RateLimit-Remaining": String(rate.remaining),
-        Vary: "Cookie",
+        Vary: "Cookie, Origin",
       },
     });
   } catch (error) {

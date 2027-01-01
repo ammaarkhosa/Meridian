@@ -72,7 +72,8 @@ export async function listDocuments(
       .from(projectMembers)
       .where(
         and(eq(projectMembers.organizationId, organizationId), eq(projectMembers.userId, actorId)),
-      );
+      )
+      .limit(200);
     if (assigned.length === 0) return [];
     filters.push(eq(documents.visibility, "client_shared"));
     filters.push(
@@ -157,7 +158,12 @@ export async function getDocumentDetail(
     })
     .from(documentVersions)
     .leftJoin(user, eq(documentVersions.createdById, user.id))
-    .where(eq(documentVersions.documentId, row.doc.id))
+    .where(
+      and(
+        eq(documentVersions.documentId, row.doc.id),
+        eq(documentVersions.organizationId, organizationId),
+      ),
+    )
     .orderBy(desc(documentVersions.versionNumber))
     .limit(100);
 

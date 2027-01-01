@@ -67,7 +67,8 @@ export async function listApprovals(
       .from(projectMembers)
       .where(
         and(eq(projectMembers.organizationId, organizationId), eq(projectMembers.userId, actorId)),
-      );
+      )
+      .limit(200);
     if (assigned.length === 0) return [];
     filters.push(
       inArray(
@@ -97,7 +98,8 @@ export async function listApprovals(
       .select({ id: user.id, name: user.name })
       .from(organizationMembers)
       .innerJoin(user, eq(organizationMembers.userId, user.id))
-      .where(eq(organizationMembers.organizationId, organizationId)),
+      .where(eq(organizationMembers.organizationId, organizationId))
+      .limit(500),
   ]);
 
   const userMap = new Map(usersRows.map((u) => [u.id, u.name]));

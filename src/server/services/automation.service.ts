@@ -186,7 +186,7 @@ export async function listAutomationRuns(
     .innerJoin(automationRules, eq(automationRuns.ruleId, automationRules.id))
     .where(eq(automationRuns.organizationId, organizationId))
     .orderBy(desc(automationRuns.createdAt))
-    .limit(limit);
+    .limit(Math.min(Math.max(limit, 1), 100));
 
   return rows.map((r) => ({
     id: r.run.id,
@@ -485,7 +485,8 @@ export async function evaluateAutomations(event: AutomationEvent): Promise<numbe
         eq(automationRules.enabled, true),
         or(isNull(automationRules.projectId), eq(automationRules.projectId, event.projectId)),
       ),
-    );
+    )
+    .limit(100);
 
   if (rules.length === 0) return 0;
 

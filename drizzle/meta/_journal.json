@@ -71,6 +71,20 @@
       "when": 1798806447897,
       "tag": "0009_enable_rls_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798811111154,
+      "tag": "0010_fk_and_sort_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798811115706,
+      "tag": "0011_weighted_search_vectors",
+      "breakpoints": true
     }
   ]
 }

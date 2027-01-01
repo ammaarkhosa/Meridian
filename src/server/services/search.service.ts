@@ -34,7 +34,7 @@ export type GlobalSearchResponse = {
   };
 };
 
-const GROUP_LIMIT = 6;
+const GROUP_LIMIT = 8;
 
 function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
@@ -87,13 +87,13 @@ export async function searchWorkspaceRecords(
     allowedProjectIds = memberProjects.map((row) => row.projectId);
   }
 
-  const projectRank = sql<number>`GREATEST(
-    ts_rank(
-      to_tsvector('english', coalesce(${projects.name}, '') || ' ' || coalesce(${projects.key}, '') || ' ' || coalesce(${projects.description}, '')),
-      plainto_tsquery('english', ${query})
-    ),
-    word_similarity(${query}, ${projects.name}),
-    similarity(${projects.key}, ${query})
+  const projectRank = sql<number>`(
+    coalesce(ts_rank("projects"."search_vector", websearch_to_tsquery('english', ${query})), 0)
+    + GREATEST(
+      coalesce(word_similarity(${query}, ${projects.name}), 0),
+      coalesce(similarity(${projects.name}, ${query}), 0),
+      coalesce(similarity(${projects.key}, ${query}), 0)
+    )
   )`;
 
   const projectPromise =
@@ -119,7 +119,7 @@ export async function searchWorkspaceRecords(
               eq(projects.organizationId, organizationId),
               allowedProjectIds !== null ? inArray(projects.id, allowedProjectIds) : undefined,
               or(
-                sql`to_tsvector('english', coalesce(${projects.name}, '') || ' ' || coalesce(${projects.key}, '') || ' ' || coalesce(${projects.description}, '')) @@ plainto_tsquery('english', ${query})`,
+                sql`"projects"."search_vector" @@ websearch_to_tsquery('english', ${query})`,
                 sql`${query} <% ${projects.name}`,
                 sql`${projects.name} % ${query}`,
                 sql`${projects.key} % ${query}`,
@@ -131,12 +131,12 @@ export async function searchWorkspaceRecords(
           .orderBy(desc(projectRank), desc(projects.updatedAt))
           .limit(GROUP_LIMIT);
 
-  const taskRank = sql<number>`GREATEST(
-    ts_rank(
-      to_tsvector('english', coalesce(${tasks.title}, '') || ' ' || coalesce(${tasks.description}, '')),
-      plainto_tsquery('english', ${query})
-    ),
-    word_similarity(${query}, ${tasks.title})
+  const taskRank = sql<number>`(
+    coalesce(ts_rank("tasks"."search_vector", websearch_to_tsquery('english', ${query})), 0)
+    + GREATEST(
+      coalesce(word_similarity(${query}, ${tasks.title}), 0),
+      coalesce(similarity(${tasks.title}, ${query}), 0)
+    )
   )`;
 
   const taskPromise =
@@ -162,7 +162,7 @@ export async function searchWorkspaceRecords(
               eq(tasks.organizationId, organizationId),
               allowedProjectIds !== null ? inArray(tasks.projectId, allowedProjectIds) : undefined,
               or(
-                sql`to_tsvector('english', coalesce(${tasks.title}, '') || ' ' || coalesce(${tasks.description}, '')) @@ plainto_tsquery('english', ${query})`,
+                sql`"tasks"."search_vector" @@ websearch_to_tsquery('english', ${query})`,
                 sql`${query} <% ${tasks.title}`,
                 sql`${tasks.title} % ${query}`,
                 sql`${tasks.title} ILIKE ${likePattern} ESCAPE '\\'`,
@@ -173,13 +173,13 @@ export async function searchWorkspaceRecords(
           .orderBy(desc(taskRank), desc(tasks.updatedAt))
           .limit(GROUP_LIMIT);
 
-  const clientRank = sql<number>`GREATEST(
-    ts_rank(
-      to_tsvector('english', coalesce(${clients.name}, '') || ' ' || coalesce(${clients.code}, '') || ' ' || coalesce(${clients.primaryContactName}, '') || ' ' || coalesce(${clients.industry}, '')),
-      plainto_tsquery('english', ${query})
-    ),
-    word_similarity(${query}, ${clients.name}),
-    similarity(${clients.code}, ${query})
+  const clientRank = sql<number>`(
+    coalesce(ts_rank("clients"."search_vector", websearch_to_tsquery('english', ${query})), 0)
+    + GREATEST(
+      coalesce(word_similarity(${query}, ${clients.name}), 0),
+      coalesce(similarity(${clients.name}, ${query}), 0),
+      coalesce(similarity(${clients.code}, ${query}), 0)
+    )
   )`;
 
   const clientPromise = !canViewClients
@@ -200,7 +200,7 @@ export async function searchWorkspaceRecords(
           and(
             eq(clients.organizationId, organizationId),
             or(
-              sql`to_tsvector('english', coalesce(${clients.name}, '') || ' ' || coalesce(${clients.code}, '') || ' ' || coalesce(${clients.primaryContactName}, '') || ' ' || coalesce(${clients.industry}, '')) @@ plainto_tsquery('english', ${query})`,
+              sql`"clients"."search_vector" @@ websearch_to_tsquery('english', ${query})`,
               sql`${query} <% ${clients.name}`,
               sql`${clients.name} % ${query}`,
               sql`${clients.code} % ${query}`,
@@ -213,12 +213,12 @@ export async function searchWorkspaceRecords(
         .orderBy(desc(clientRank), desc(clients.updatedAt))
         .limit(GROUP_LIMIT);
 
-  const docRank = sql<number>`GREATEST(
-    ts_rank(
-      to_tsvector('english', coalesce(${documents.title}, '') || ' ' || coalesce(${documents.category}, '')),
-      plainto_tsquery('english', ${query})
-    ),
-    word_similarity(${query}, ${documents.title})
+  const docRank = sql<number>`(
+    coalesce(ts_rank("documents"."search_vector", websearch_to_tsquery('english', ${query})), 0)
+    + GREATEST(
+      coalesce(word_similarity(${query}, ${documents.title}), 0),
+      coalesce(similarity(${documents.title}, ${query}), 0)
+    )
   )`;
 
   const documentPromise =
@@ -245,7 +245,7 @@ export async function searchWorkspaceRecords(
                 ? inArray(documents.projectId, allowedProjectIds)
                 : undefined,
               or(
-                sql`to_tsvector('english', coalesce(${documents.title}, '') || ' ' || coalesce(${documents.category}, '')) @@ plainto_tsquery('english', ${query})`,
+                sql`"documents"."search_vector" @@ websearch_to_tsquery('english', ${query})`,
                 sql`${query} <% ${documents.title}`,
                 sql`${documents.title} % ${query}`,
                 sql`${documents.title} ILIKE ${likePattern} ESCAPE '\\'`,
@@ -256,12 +256,12 @@ export async function searchWorkspaceRecords(
           .orderBy(desc(docRank), desc(documents.updatedAt))
           .limit(GROUP_LIMIT);
 
-  const approvalRank = sql<number>`GREATEST(
-    ts_rank(
-      to_tsvector('english', coalesce(${approvals.title}, '') || ' ' || coalesce(${approvals.description}, '')),
-      plainto_tsquery('english', ${query})
-    ),
-    word_similarity(${query}, ${approvals.title})
+  const approvalRank = sql<number>`(
+    coalesce(ts_rank("approvals"."search_vector", websearch_to_tsquery('english', ${query})), 0)
+    + GREATEST(
+      coalesce(word_similarity(${query}, ${approvals.title}), 0),
+      coalesce(similarity(${approvals.title}, ${query}), 0)
+    )
   )`;
 
   const approvalPromise =
@@ -290,7 +290,7 @@ export async function searchWorkspaceRecords(
                   )
                 : undefined,
               or(
-                sql`to_tsvector('english', coalesce(${approvals.title}, '') || ' ' || coalesce(${approvals.description}, '')) @@ plainto_tsquery('english', ${query})`,
+                sql`"approvals"."search_vector" @@ websearch_to_tsquery('english', ${query})`,
                 sql`${query} <% ${approvals.title}`,
                 sql`${approvals.title} % ${query}`,
                 sql`${approvals.title} ILIKE ${likePattern} ESCAPE '\\'`,

@@ -130,7 +130,7 @@ export async function listTimeEntries(
     .leftJoin(tasks, eq(timeEntries.taskId, tasks.id))
     .where(and(...filters))
     .orderBy(desc(timeEntries.entryDate), desc(timeEntries.createdAt))
-    .limit(options?.limit ?? 150);
+    .limit(Math.min(Math.max(options?.limit ?? 150, 1), 500));
 
   return rows.map((r) => ({
     id: r.entry.id,
@@ -389,7 +389,7 @@ export async function listExpenses(
     .innerJoin(user, eq(expenses.userId, user.id))
     .where(and(...filters))
     .orderBy(desc(expenses.expenseDate), desc(expenses.createdAt))
-    .limit(options?.limit ?? 150);
+    .limit(Math.min(Math.max(options?.limit ?? 150, 1), 500));
 
   return rows.map((r) => ({
     id: r.expense.id,
@@ -646,7 +646,8 @@ export async function listProjectFinancialSummaries(
           ne(timeEntries.status, "rejected"),
           ...(options?.projectId ? [eq(timeEntries.projectId, options.projectId)] : []),
         ),
-      ),
+      )
+      .limit(5000),
     db
       .select({
         projectId: expenses.projectId,
@@ -661,7 +662,8 @@ export async function listProjectFinancialSummaries(
           ne(expenses.status, "rejected"),
           ...(options?.projectId ? [eq(expenses.projectId, options.projectId)] : []),
         ),
-      ),
+      )
+      .limit(5000),
   ]);
 
   const timeByProject = new Map<
