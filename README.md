@@ -1,8 +1,12 @@
-# MERIDIAN
+# Meridian
+
+[![Meridian checks](https://github.com/ammaarkhosa/Meridian/actions/workflows/checks.yml/badge.svg)](https://github.com/ammaarkhosa/Meridian/actions/workflows/checks.yml)
 
 Meridian brings project schedules, task boards, client records, time tracking and approvals into one workspace for service teams. The public demo lets you explore a sample project without creating an account.
 
 ![Meridian product tour showing five projects on a six-week timeline](./docs/product-tour.png)
+
+[Open the live site](https://meridian-lake-five.vercel.app) · [Run locally](#local-development) · [Explore the architecture](docs/route-map.md) · [Report a security issue](SECURITY.md)
 
 ## Core Architecture
 
@@ -27,21 +31,25 @@ See the [route, schema and business logic map](./docs/route-map.md) for permissi
 
 ### Prerequisites
 
-- Node.js `>= 22`
-- `pnpm` `10+`
+- Node.js 24 (used in CI)
+- pnpm 12.30.1, pinned in `package.json`
 - A Neon PostgreSQL project (both **pooled** and **direct/unpooled** connection strings)
 
 ### Setup
 
 ```bash
-# 1. Install dependencies
-pnpm install
+# 1. Clone the public repository and install the locked dependencies
+git clone https://github.com/ammaarkhosa/Meridian.git
+cd Meridian
+pnpm install --frozen-lockfile
 
 # 2. Configure local environment (never commit .env.local)
-cp .env.example .env.local
+test -e .env.local || cp .env.example .env.local
 ```
 
-Populate `.env.local` with:
+On Windows PowerShell, use `if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }` for step 2. Keep credentials in the local file. Use a separate development database.
+
+Set these variables in `.env.local`.
 
 | Variable                | Purpose                                                                                                   |
 | ----------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -60,6 +68,10 @@ pnpm db:migrate
 # 4. Run development server
 pnpm dev
 ```
+
+Open [localhost:3000](http://localhost:3000). Select **Explore demo** for the sample timeline, board, pipeline, sign-off and search. Signed-in visitors go directly to their workspace. To restart an existing checkout, run `pnpm dev` from the project folder.
+
+Leave `OPENAI_API_KEY` unset to keep summaries local. A deployment operator can enable the optional provider. Only numeric summaries and a fixed scope label go to the provider. Do not supply a key for tests.
 
 ### Verification Commands
 
@@ -94,3 +106,7 @@ src/
 ## Production & Google Play Launch
 
 See [LAUNCH_CHECKLIST.md](./LAUNCH_CHECKLIST.md) for Vercel environment configuration, Neon production pooling, and Google Play TWA (`assetlinks.json`, Data Safety, and account deletion) steps.
+
+## Contributing and security
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting changes. Use [SECURITY.md](SECURITY.md) to report security issues privately. Public source is provided for review. No open-source license has been granted.

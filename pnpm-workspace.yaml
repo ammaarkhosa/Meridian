@@ -2,3 +2,8 @@ allowBuilds:
   esbuild: true
   sharp: false
   unrs-resolver: false
+
+# Constrain only the affected dependency ranges, including the legacy Drizzle loader.
+overrides:
+  "minimatch@>=11.0.0 <11.0.31": 11.0.31
+  "@esbuild-kit/core-utils>esbuild": 0.25.12

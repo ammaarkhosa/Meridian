@@ -8,6 +8,7 @@ import { aiInsights, type InsightProvider, type InsightScope, projects, user } f
 import { env } from "@/lib/env";
 import { formatDuration, formatMoney } from "@/lib/format";
 import { textValue } from "@/lib/validations/common";
+import { getInsightMetrics } from "@/server/lib/insight-metrics";
 import { readJsonBody } from "@/server/lib/json-body";
 import { AppError } from "@/server/lib/errors";
 import { createId } from "@/server/lib/ids";
@@ -237,7 +238,6 @@ function buildDeterministicBrief(
 }
 
 async function tryGenerateWithOpenAi(
-  workspaceName: string,
   analytics: WorkspaceAnalytics,
   targetProjectId: string | null,
 ): Promise<{ model: string; payload: z.infer<typeof llmResponseSchema> } | null> {
@@ -245,24 +245,13 @@ async function tryGenerateWithOpenAi(
   if (!apiKey) return null;
 
   const model = env.OPENAI_MODEL || "gpt-4o-mini";
-  const focusedProject = targetProjectId
-    ? analytics.projects.find((p) => p.projectId === targetProjectId)
-    : null;
-
-  const contextPayload = focusedProject
-    ? { scope: "project", workspaceName, project: focusedProject }
-    : {
-        scope: "workspace",
-        workspaceName,
-        currency: analytics.currency,
-        kpis: analytics.kpis,
-        projects: analytics.projects.slice(0, 12),
-        teamWorkload: analytics.teamWorkload.slice(0, 10),
-      };
+  const contextPayload = getInsightMetrics(analytics, targetProjectId);
+  if (!contextPayload) return null;
 
   try {
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
+      redirect: "error",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
@@ -327,7 +316,7 @@ export async function generateExecutiveInsight(
   }
 
   const analytics = await getWorkspaceAnalytics(actorId, organizationId);
-  const aiResult = await tryGenerateWithOpenAi(organization.name, analytics, scopedProjectId);
+  const aiResult = await tryGenerateWithOpenAi(analytics, scopedProjectId);
 
   const provider: InsightProvider = aiResult ? "openai" : "heuristic";
   const model = aiResult ? aiResult.model : "meridian-analytics-v1";

@@ -54,3 +54,19 @@ next-env.d.ts
 # drizzle
 # (migrations in /drizzle ARE committed)
 
+# Local data exports, recording artifacts, signing keys and Git backups
+*.bundle
+*.dump
+*.sqlite*
+*.db
+*.har
+*.key
+*.p12
+*.pfx
+*.jks
+*.pass
+*.keystore
+*.log
+/test-results/
+/playwright-report/
+/blob-report/

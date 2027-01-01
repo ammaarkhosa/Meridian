@@ -6,9 +6,9 @@ Use this checklist before opening production traffic or submitting the Android T
 
 ## 1. GitHub Repository Hygiene
 
-- [ ] Confirm repository is **Private** (or ready for public release) with `main` branch protection enabled.
+- [ ] Verify the public [Meridian repository](https://github.com/ammaarkhosa/Meridian), the intended branch and its checks before promoting a release.
 - [ ] Verify `.env.local` is untracked (`git status --ignored`) and never committed in history.
-- [ ] Paste the repository **About** description and **Topics** from the audit summary into GitHub Settings.
+- [ ] Check GitHub secret scanning, push protection, private reporting and Dependabot alerts. Exclude credentials, local backups, account details and production data from examples and screenshots.
 
 ---
 
@@ -22,6 +22,8 @@ Use this checklist before opening production traffic or submitting the Android T
 ---
 
 ## 3. Vercel Project Dashboard
+
+- [ ] Keep preview and production credentials separate. Use disposable preview data and a separate authentication secret. Require approval for untrusted contributions before running builds with secrets.
 
 - [ ] Set all required Production & Preview environment variables in **Project → Settings → Environment Variables**:
   - `DATABASE_URL` _(Neon pooled `-pooler` string)_

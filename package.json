@@ -2,6 +2,8 @@
   "name": "meridian",
   "version": "0.1.0",
   "private": true,
+  "repository": "github:ammaarkhosa/Meridian",
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

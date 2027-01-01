@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "How Meridian collects, uses, secures, and deletes account and workspace data.",
 };
 
-const LAST_UPDATED = "December 25, 2026";
+const LAST_UPDATED = "January 1, 2027";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -47,9 +47,8 @@ export default function PrivacyPolicyPage() {
             <p>
               Meridian provides project, client, financial, and operational management software for
               teams, agencies, and consultancies across web and Android mobile experiences. This
-              Privacy Policy explains what personal and workspace information we collect, how we
-              process and safeguard it, and how you can exercise your data rights—including
-              permanent in-app account deletion.
+              Privacy Policy explains what personal and workspace information we collect, how we use
+              it, and how to delete your account.
             </p>
           </section>
 
@@ -73,8 +72,14 @@ export default function PrivacyPolicyPage() {
                 <strong className="font-medium text-foreground">
                   Session &amp; Security Metadata:
                 </strong>{" "}
-                Encrypted session tokens stored in HttpOnly cookies, login timestamps, and basic
-                request metadata required to prevent unauthorized access.
+                Session cookies, login timestamps, and request metadata used to protect your
+                account.
+              </li>
+              <li>
+                <strong className="font-medium text-foreground">On this device</strong> — Your
+                browser can save pinned projects and unsaved timer details, including descriptions.
+                Recent searches and visits may remain during a browser session. Clear site data to
+                remove local copies, especially on shared devices.
               </li>
             </ul>
           </section>
@@ -84,11 +89,9 @@ export default function PrivacyPolicyPage() {
               3. How We Use Your Information
             </h2>
             <p>
-              We process data strictly to deliver, maintain, and secure the Meridian service:
-              authenticating sessions, enforcing role-based access controls, synchronizing project
-              workflows and notifications, generating workspace analytics and optional operational
-              briefs, and preserving workspace audit logs. We do not sell your personal information
-              or serve third-party behavioral advertising.
+              Meridian uses these records to authenticate users, check permissions, coordinate work,
+              deliver notifications, produce reports and optional briefs, and maintain activity
+              logs.
             </p>
           </section>
 
@@ -99,19 +102,20 @@ export default function PrivacyPolicyPage() {
             <ul className="list-disc space-y-1.5 pl-5">
               <li>
                 <strong className="font-medium text-foreground">Neon Serverless PostgreSQL:</strong>{" "}
-                Encrypted-in-transit (TLS/SSL) relational database storage for account and workspace
-                records.
+                Database storage for account and workspace records.
               </li>
               <li>
                 <strong className="font-medium text-foreground">Vercel:</strong> Application
                 hosting, edge routing, and HTTPS transport security.
               </li>
               <li>
-                <strong className="font-medium text-foreground">Optional AI Providers:</strong> Only
-                when a workspace administrator explicitly configures an external AI API key,
-                aggregated operational metrics are transmitted to generate executive summaries. When
-                unconfigured, summaries are computed locally without sending data to third-party AI
-                services.
+                <strong className="font-medium text-foreground">Optional OpenAI summaries</strong> —
+                The deployment operator can enable OpenAI for all workspaces by configuring a server
+                API key. When an authorized user requests a brief, Meridian can send numeric
+                summaries for the selected project or workspace, including task counts, time totals,
+                budget usage percentages and approval statistics. The request excludes names, record
+                IDs, individual workloads and document text. Without a key, Meridian generates
+                briefs on its own server. Generated briefs are saved in the workspace.
               </li>
             </ul>
           </section>
@@ -119,10 +123,8 @@ export default function PrivacyPolicyPage() {
           <section className="space-y-2.5">
             <h2 className="text-base font-semibold text-foreground">5. Security Controls</h2>
             <p>
-              All traffic is encrypted over HTTPS with Strict Transport Security (HSTS). Passwords
-              are salted and hashed using modern key-derivation algorithms and are never stored or
-              logged in plain text. Every protected route, Server Action, and API endpoint enforces
-              authenticated session validation and workspace/project authorization checks.
+              Meridian uses password hashing, session cookies and role-based permissions to protect
+              workspace records. Production deployments should use HTTPS.
             </p>
           </section>
 
@@ -131,8 +133,10 @@ export default function PrivacyPolicyPage() {
               6. Data Retention &amp; Permanent Account Deletion
             </h2>
             <p>
-              We retain your account and workspace records only while your account remains active.
-              You can permanently delete your account directly inside Meridian at any time:
+              Account deletion removes your profile and access. Shared workspaces can retain
+              projects, documents, revisions, reports and activity records, including personal
+              information written into that content. Contact the workspace administrator about
+              removing information from shared records.
             </p>
             <ol className="list-decimal space-y-1.5 pl-5">
               <li>Sign in to your Meridian workspace.</li>
@@ -151,11 +155,10 @@ export default function PrivacyPolicyPage() {
               </li>
             </ol>
             <p>
-              Upon confirmation, your user record, profile, credentials, active sessions, personal
-              notifications, memberships, time entries, and any single-member workspace owned solely
-              by you are permanently deleted from PostgreSQL. If you are the sole owner of a shared
-              workspace with other active teammates, transfer ownership first so shared team data is
-              not stranded.
+              Deletion removes your account, credentials, sessions, personal notifications,
+              memberships and time entries from the application database. It also deletes workspaces
+              you own where you are the only active member. If you are the only active owner of a
+              workspace with other active members, transfer ownership before deleting your account.
             </p>
           </section>
 
@@ -164,11 +167,9 @@ export default function PrivacyPolicyPage() {
               7. Your Rights &amp; Contact
             </h2>
             <p>
-              Depending on your jurisdiction (including GDPR and CCPA), you may request access,
-              correction, CSV export, or deletion of your personal data. Workspace administrators
-              can export projects, tasks, and time entries directly from the Reports section. For
-              privacy inquiries, contact your workspace administrator or reach out via the support
-              channel listed on your Meridian deployment.
+              Contact your workspace administrator or deployment operator to ask about access,
+              corrections, exports, deletion or backup retention. Administrators can export
+              projects, tasks and time entries from Reports.
             </p>
           </section>
         </article>
@@ -176,7 +177,7 @@ export default function PrivacyPolicyPage() {
 
       <footer className="border-t py-6">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-5 text-xs text-muted-foreground sm:px-6">
-          <span>© 2026 Meridian</span>
+          <span>© 2027 Meridian</span>
           <div className="flex items-center gap-4">
             <Link href={routes.privacyPolicy} className="font-medium text-foreground">
               Privacy Policy

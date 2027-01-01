@@ -18,6 +18,7 @@ import { guardAction } from "@/server/lib/action-guard";
 import { toActionError } from "@/server/lib/action-result";
 import { AppError } from "@/server/lib/errors";
 import { createId, createSecureToken } from "@/server/lib/ids";
+import { getInsightMetrics } from "@/server/lib/insight-metrics";
 import { readJsonBody } from "@/server/lib/json-body";
 import { canManageMemberRole, getAssignableRoles, hasPermission } from "@/server/lib/permissions";
 import { checkRateLimit } from "@/server/lib/rate-limit";
@@ -25,6 +26,52 @@ import { checkRateLimit } from "@/server/lib/rate-limit";
 const headers = { "Content-Type": "application/json; charset=UTF-8" };
 const scope = { workspaceSlug: "studio-west" };
 const project = { organizationId: "org_1", projectId: "prj_2" };
+
+test("External briefs use only allowlisted aggregate metrics and fail closed on missing projects", () => {
+  const workspace = {
+    totalTasks: 10,
+    overdueTasks: 1,
+    completedTasks: 4,
+    completedLast30Days: 2,
+    completionRatePercent: 40,
+    totalMinutes: 120,
+    billableMinutes: 60,
+    billableUtilizationPercent: 50,
+    portfolioBurnPercent: 45,
+    atRiskProjectsCount: 1,
+    pendingApprovalsCount: 1,
+    approvedApprovalsCount: 0,
+    avgApprovalTurnaroundHours: null,
+  };
+  const focused = {
+    totalTasks: 4,
+    doneTasks: 2,
+    overdueTasks: 0,
+    completionPercent: 50,
+    loggedMinutes: 30,
+    billableMinutes: 10,
+    burnPercent: null,
+  };
+  const source = {
+    workspaceName: "Private",
+    kpis: { ...workspace, billableValueCents: 500, newSensitiveField: "Confidential" },
+    projects: [
+      {
+        ...focused,
+        projectId: "secret",
+        projectName: "Draft",
+        clientName: "Client",
+        spendCents: 200,
+      },
+    ],
+    teamWorkload: [{ userId: "u_1", name: "Example" }],
+  };
+  assert.deepEqual(getInsightMetrics(source, null), { scope: "workspace", metrics: workspace });
+  assert.deepEqual(getInsightMetrics(source, "secret"), { scope: "project", metrics: focused });
+  assert.equal(getInsightMetrics(source, "missing"), null);
+  source.kpis.totalTasks = Number.NaN;
+  assert.equal(getInsightMetrics(source, null), null);
+});
 
 test("JSON reader bounds bytes before trusting data or declared size", async () => {
   const bytes = new TextEncoder().encode('{"name":"Québec"}');
