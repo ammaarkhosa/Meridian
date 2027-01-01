@@ -49,7 +49,7 @@ yarn-error.log*
 next-env.d.ts
 
 # allow committing the env template
-!.env.example
+!/.env.example
 
 # drizzle
 # (migrations in /drizzle ARE committed)
@@ -70,3 +70,15 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+*.bak
+*.sql
+!/drizzle/**/*.sql
+*.zip
+*.crt
+*.der
+*.ppk
+*.p8
+*.kdbx
+/.aws/
+/.codex/
+/dist/

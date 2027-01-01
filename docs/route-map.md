@@ -4,13 +4,13 @@ The Next.js App Router exposes 26 page patterns and five HTTP route handlers. Th
 
 ## Routes outside the workspace
 
-| Route                       | Purpose                                                  |
-| --------------------------- | -------------------------------------------------------- |
-| `/`                         | Product overview and interactive sample workspace        |
-| `/sign-up`, `/sign-in`      | Better Auth account registration and session creation    |
-| `/onboarding`               | Create a workspace and its owner membership              |
-| `/invite/[token]`           | Verify the invitation and join with the invited identity |
-| `/privacy-policy`, `/terms` | Public policy, account deletion instructions and terms   |
+| Route                       | Purpose                                                                   |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `/`                         | Public tour. Signed-in users go to their default workspace or onboarding. |
+| `/sign-up`, `/sign-in`      | Better Auth account registration and session creation                     |
+| `/onboarding`               | Create a workspace and its owner membership                               |
+| `/invite/[token]`           | Verify the invitation and join with the invited identity                  |
+| `/privacy-policy`, `/terms` | Public policy, account deletion instructions and terms                    |
 
 ## Workspace pages
 
@@ -32,13 +32,13 @@ Append the following suffixes to `/w/[slug]`. The workspace layout loads the swi
 
 ## HTTP interfaces
 
-| Method and route                   | Behavior                                                                                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET and POST `/api/auth/[...all]`  | Better Auth session and identity operations                                                                                                |
-| GET `/api/health`                  | Database connectivity and auth table status. Returns 503 on database failure.                                                              |
-| GET `/api/search`                  | Single `workspaceId` and `q` of 2–100 characters. Filters results by role and assignment.                                                  |
-| GET `/api/w/[slug]/reports/export` | Report permission and a single `type` of `projects` (default), `tasks` or `time`. Returns CSV.                                             |
-| POST `/api/account/delete`         | Authenticated JSON request with current password and literal `DELETE` confirmation. Shared workspace owners must transfer ownership first. |
+| Method and route                   | Behavior                                                                                                                                                                                                                            |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET and POST `/api/auth/[...all]`  | Better Auth session and identity operations                                                                                                                                                                                         |
+| GET `/api/health`                  | Database connectivity and auth table status. Returns 503 on database failure.                                                                                                                                                       |
+| GET `/api/search`                  | Single `workspaceId` and `q` of 2–100 characters. Filters by role and assignment. Returns up to six records per group.                                                                                                              |
+| GET `/api/w/[slug]/reports/export` | Report permission and a single `type` of `projects` (default), `tasks` or `time`. Returns CSV.                                                                                                                                      |
+| POST `/api/account/delete`         | Authenticated JSON request with current password and literal `DELETE` confirmation. The last active owner of a shared workspace must transfer ownership. Workspaces where the deleting owner is the only active member are deleted. |
 
 The manifest, Open Graph image, sitemap, robots file and Digital Asset Links are separate metadata resources. Replace the placeholder Android package and signing fingerprint before launch.
 
@@ -56,9 +56,9 @@ The manifest, Open Graph image, sitemap, robots file and Digital Asset Links are
 | 0005      | `documents`, `document_versions`, `approvals`, `notifications`                                        | Shared visibility, immutable revisions, sign-off and delivery                            |
 | 0006      | `automation_rules`, `automation_runs`, `ai_insights`                                                  | Triggers, execution results and saved summaries                                          |
 | 0007      | `task_comments` and CRM stages                                                                        | Discussion and pipeline tracking                                                         |
-| 0008      | Search indexes                                                                                        | PostgreSQL text and trigram matching                                                     |
+| 0008      | English full-text and trigram GIN indexes                                                             | PostgreSQL text and trigram matching                                                     |
 
-The nine [feature action modules](../src/features) expose 50 Server Actions. Input validation, per-user rate checks and short duplicate windows run before mutations. The 21 [domain service modules](../src/server/services) handle persistence and authorization. The five workspace roles are owner, admin, manager, member and client. Project roles are a separate dimension. External clients see assigned projects and shared records. Financial and directory fields use separate permissions.
+The nine [feature action modules](../src/features) expose 50 Server Actions. Actions validate inputs and apply per-user rate checks. Selected actions also reject duplicate submissions within two seconds. The 21 [domain service modules](../src/server/services) handle persistence and authorization. The five workspace roles are owner, admin, manager, member and client. Project roles are a separate dimension. External clients see assigned projects and shared records. Financial and directory fields use separate permissions.
 
 ## Operational limits
 
@@ -67,3 +67,9 @@ The nine [feature action modules](../src/features) expose 50 Server Actions. Inp
 - Browser timer state is scoped to both user and workspace. Old unscoped drafts cannot be attributed safely and are ignored. Previously submitted time stays in PostgreSQL.
 - Offline status is advisory. The app does not queue writes for background replay.
 - Use the [launch checklist](../LAUNCH_CHECKLIST.md) for deployment and device testing.
+
+## Suggested GitHub metadata
+
+**About** — Project schedules, client work, budgets and approvals for service teams. Built with Next.js, TypeScript and PostgreSQL.
+
+**Topics** — `nextjs`, `react`, `typescript`, `postgresql`, `drizzle-orm`, `project-management`, `time-tracking`, `crm`, `tailwindcss`

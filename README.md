@@ -8,24 +8,25 @@ Meridian brings project schedules, task boards, client records, time tracking an
 
 [Open the live site](https://meridian-lake-five.vercel.app) · [Run locally](#local-development) · [Explore the architecture](docs/route-map.md) · [Report a security issue](SECURITY.md)
 
-## Core Architecture
+## Architecture
 
-- **Framework:** Next.js 16 (App Router, Cache Components, Partial Prefetching, Turbopack), React 19, TypeScript (`strict: true`).
-- **Database:** Neon Serverless PostgreSQL (`@neondatabase/serverless` WebSocket `Pool` singleton with pooled runtime URL + direct DDL URL) and Drizzle ORM / Drizzle Kit (25 relational tables + `pg_trgm`/`tsvector` GIN search indexes across 9 migrations `0000`–`0008`).
-- **Authentication & RBAC:** Better Auth with email/password, HttpOnly session cookies, password-verified in-app account deletion (`POST /api/account/delete`), and 5-tier workspace permissions (`owner`, `admin`, `manager`, `member`, `client`).
-- **Validation, Search & Security:** End-to-end Zod schemas, hybrid `tsvector` + `pg_trgm` Global Search (`GET /api/search`), per-process rate limiting on sensitive APIs, environment-aware security headers (CSP, production-only HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`), formula-safe CSV exports, and server-side multi-tenant ownership checks on every read and mutation.
-- [Interface and motion](./DESIGN.md) use Tailwind, Radix, Geist and a pine palette. The public tour uses GSAP and Lenis. The workspace has keyboard search, project timelines, motion preferences and mobile navigation.
+The Next.js 16 App Router renders React 19 pages and exposes five HTTP handlers. Better Auth manages sessions. Workspace membership and project assignments determine access. Server Actions validate input with Zod and call domain services that use Drizzle ORM with Neon PostgreSQL.
 
-See the [route, schema and business logic map](./docs/route-map.md) for permission boundaries and operating limits.
+| Workflow                | What you can do                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| Projects and clients    | Track proposals, staff projects and review scheduled delivery.                      |
+| Tasks and milestones    | Assign tasks, track dependencies and move work through a board.                     |
+| Time and finance        | Log hours, review expenses and compare spending with project budgets.               |
+| Documents and approvals | Version deliverables, request approval and share work through the client portal.    |
+| Operations              | Manage team access, review activity, export reports and configure automation rules. |
 
-## Product Modules
+See the [route, schema and business logic map](docs/route-map.md) for access boundaries, limits and the nine migrations. The [design guide](DESIGN.md) covers motion, navigation and accessibility.
 
-1. **Identity, Workspaces & Audit Trail** — Multi-org switcher, `Ctrl+K` command palette, team invitations, 5-tier RBAC, immutable `activity_logs`, profile & security settings, and permanent account deletion.
-2. **Clients & Projects** — Client CRM directory, project portfolio, health/priority/billing models, project member allocations, and hourly rate overrides.
-3. **Tasks, Kanban & Milestones** — Sequential `<KEY>-<n>` tasks, 1-level subtasks, DFS cycle-checked dependencies, drag-and-drop Kanban board, and milestone progress roll-ups.
-4. **Time Tracking, Budgets & Expenses** — Persistent live stopwatch, automatic rate snapshotting, billable utilization, expense ledgers, manager approvals, and live budget burn bars.
-5. **Documents, Approvals & Notifications** — Immutable versioned documents (`v1`, `v2`, ...) with forward-only version restore, client-shared visibility scoping, structured approval sign-offs with document status sync, and in-app notification bell.
-6. **Reports, Workflow Automation, Client Portal & Insights** — Live PostgreSQL analytics, 14-day velocity & burn charts, authenticated CSV exports (`/api/w/[slug]/reports/export`), event-driven automation rules + execution logs, scoped Client Portal (`/w/[slug]/portal`), and persisted executive briefs (built-in deterministic engine or optional OpenAI provider).
+### Global search
+
+Open search with **Ctrl+K** or **Cmd+K** in a workspace. The [search service](src/server/services/search.service.ts) checks membership and ranks matching projects, tasks, clients, documents and approvals. It returns up to six results per group. English full-text search finds matching words, while trigram similarity and substring matching help with partial names and keys.
+
+[Migration 0008](drizzle/0008_global_search_trgm.sql) enables `pg_trgm` and adds GIN indexes for text and trigram matching. The migration role needs permission to enable that extension. If you change searchable fields, update both the query expressions and the indexes in a new migration.
 
 ## Local Development
 
@@ -49,7 +50,7 @@ test -e .env.local || cp .env.example .env.local
 
 On Windows PowerShell, use `if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }` for step 2. Keep credentials in the local file. Use a separate development database.
 
-Set these variables in `.env.local`.
+Use credentials for the same Neon database and branch in both connection strings. Keep the SSL parameters Neon supplies. Replace the template values before running migrations.
 
 | Variable                | Purpose                                                                                                   |
 | ----------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -58,11 +59,15 @@ Set these variables in `.env.local`.
 | `BETTER_AUTH_SECRET`    | Random 32+ char secret (`node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`) |
 | `BETTER_AUTH_URL`       | Public origin serving `/api/auth` (e.g., `http://localhost:3000` locally)                                 |
 | `NEXT_PUBLIC_APP_URL`   | Public web origin used for metadata, sitemap, and client links                                            |
-| `OPENAI_API_KEY`        | _(Optional)_ Enables LLM-authored executive briefs; falls back to built-in analytics engine when unset    |
+| `OPENAI_API_KEY`        | _(Optional)_ Enables external summaries. Omit the key for local summaries.                                |
 | `OPENAI_MODEL`          | _(Optional)_ OpenAI model ID (defaults to `gpt-4o-mini`)                                                  |
 
+The [runtime pool](src/db/index.ts) uses `DATABASE_URL`. In [Drizzle Kit](drizzle.config.ts), `DATABASE_URL_UNPOOLED` serves the role often called `DIRECT_URL`. Set `DATABASE_URL_UNPOOLED` explicitly. Drizzle Kit falls back to `DATABASE_URL` when it is missing.
+
+Set both app origins to `http://localhost:3000` for local development. Keep secrets out of `NEXT_PUBLIC_*` and `VITE_*` variables.
+
 ```bash
-# 3. Apply database migrations to Neon
+# 3. Apply migrations to the development branch
 pnpm db:migrate
 
 # 4. Run development server
@@ -103,9 +108,14 @@ src/
   server/               # Server-only auth config, RBAC permissions, and domain services
 ```
 
-## Production & Google Play Launch
+## Android and Google Play
 
-See [LAUNCH_CHECKLIST.md](./LAUNCH_CHECKLIST.md) for Vercel environment configuration, Neon production pooling, and Google Play TWA (`assetlinks.json`, Data Safety, and account deletion) steps.
+The web project provides a [manifest](src/app/manifest.ts), icons and Digital Asset Links for a Trusted Web Activity (TWA). The signed Android package is a separate build.
+
+1. Deploy the site on the HTTPS origin your Android app will open. Check that `/manifest.webmanifest` and the icons load.
+2. Replace the sample package name and **all-zero fingerprint** in [assetlinks.json](public/.well-known/assetlinks.json) with the application's package name and the SHA-256 fingerprint of its Play App Signing certificate. Keep the signing key private.
+3. Confirm `/.well-known/assetlinks.json` returns HTTP 200 and JSON without a login or redirect. Test the signed app on a device before release.
+4. Review the [launch checklist](LAUNCH_CHECKLIST.md) for privacy, Data Safety, account deletion and internal testing.
 
 ## Contributing and security
 

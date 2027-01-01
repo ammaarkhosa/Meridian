@@ -22,3 +22,9 @@ test-results/
 *.pfx
 *.har
 *.log
+*.bak
+*.zip
+*.ppk
+*.p8
+*.kdbx
+.aws/
