@@ -456,10 +456,7 @@ export function WorkspaceShell({
       </div>
 
       {/* Navigation */}
-      <nav
-        aria-label="Workspace navigation"
-        className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4"
-      >
+      <nav aria-label="Workspace navigation" className="flex-1 space-y-5 overflow-y-auto px-4 py-4">
         <div className="space-y-0.5">
           {primaryNav.map((item) => {
             const Icon = item.icon;
@@ -473,7 +470,7 @@ export function WorkspaceShell({
                 prefetch={true}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
-                  "relative flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors md:min-h-9",
+                  "relative -mx-2 flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-medium transition-colors md:min-h-9",
                   active
                     ? "text-sidebar-accent-foreground"
                     : "text-sidebar-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
@@ -483,7 +480,7 @@ export function WorkspaceShell({
                   <motion.span
                     layoutId="sidebar-active-bg"
                     transition={transitions.spring}
-                    className="absolute inset-0 rounded-md bg-sidebar-accent"
+                    className="absolute inset-0 rounded-lg bg-sidebar-accent"
                   />
                 ) : null}
                 <Icon
@@ -494,7 +491,7 @@ export function WorkspaceShell({
                 />
                 <span className="relative z-10 flex-1 truncate">{item.label}</span>
                 {showInboxBadge ? (
-                  <span className="relative z-10 rounded-full bg-brand px-1.5 py-0.5 font-mono text-[10px] leading-none font-semibold text-brand-foreground tabular">
+                  <span className="relative z-10 rounded-sm bg-brand px-1.5 py-0.5 font-mono text-[10px] leading-none font-semibold text-brand-foreground tabular">
                     {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
                   </span>
                 ) : null}
@@ -504,7 +501,7 @@ export function WorkspaceShell({
         </div>
 
         <div className="space-y-1">
-          <p className="px-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
             Organization
           </p>
           <div className="space-y-0.5">
@@ -519,7 +516,7 @@ export function WorkspaceShell({
                   prefetch={true}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    "relative flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors md:min-h-9",
+                    "relative -mx-2 flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-medium transition-colors md:min-h-9",
                     active
                       ? "text-sidebar-accent-foreground"
                       : "text-sidebar-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
@@ -529,7 +526,7 @@ export function WorkspaceShell({
                     <motion.span
                       layoutId="sidebar-active-bg"
                       transition={transitions.spring}
-                      className="absolute inset-0 rounded-md bg-sidebar-accent"
+                      className="absolute inset-0 rounded-lg bg-sidebar-accent"
                     />
                   ) : null}
                   <Icon

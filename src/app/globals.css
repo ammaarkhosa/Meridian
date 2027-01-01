@@ -82,7 +82,7 @@
 
   /* 4-step hue-locked OKLCH surface ladder (hue 185) */
   --background: oklch(0.995 0.001 185);
-  --surface-1: oklch(0.973 0.009 180);
+  --surface-1: oklch(0.973 0.006 185);
   --surface-2: oklch(1 0 0);
   --surface-3: oklch(0.965 0.004 185);
 
@@ -394,6 +394,35 @@
 @utility hanging-quote {
   hanging-punctuation: first;
   text-indent: -0.45em;
+}
+
+/* 8-stop eased oklab gradient scrims (Polish Tip #6: zero muddy midpoints or banding) */
+@utility meridian-scrim-bottom {
+  background-image: linear-gradient(
+    to bottom in oklab,
+    color-mix(in oklab, var(--background) 0%, transparent) 0%,
+    color-mix(in oklab, var(--background) 14%, transparent) 18%,
+    color-mix(in oklab, var(--background) 34%, transparent) 34%,
+    color-mix(in oklab, var(--background) 56%, transparent) 50%,
+    color-mix(in oklab, var(--background) 76%, transparent) 66%,
+    color-mix(in oklab, var(--background) 90%, transparent) 80%,
+    color-mix(in oklab, var(--background) 97%, transparent) 92%,
+    var(--background) 100%
+  );
+}
+
+@utility meridian-scrim-top {
+  background-image: linear-gradient(
+    to top in oklab,
+    color-mix(in oklab, var(--background) 0%, transparent) 0%,
+    color-mix(in oklab, var(--background) 14%, transparent) 18%,
+    color-mix(in oklab, var(--background) 34%, transparent) 34%,
+    color-mix(in oklab, var(--background) 56%, transparent) 50%,
+    color-mix(in oklab, var(--background) 76%, transparent) 66%,
+    color-mix(in oklab, var(--background) 90%, transparent) 80%,
+    color-mix(in oklab, var(--background) 97%, transparent) 92%,
+    var(--background) 100%
+  );
 }
 
 @utility pb-safe {

@@ -387,7 +387,11 @@ export function triggerPeakEndConfetti(origin?: { x?: number; y?: number }) {
 
   const cx = origin?.x ?? w * 0.5;
   const cy = origin?.y ?? h * 0.36;
-  const palette = ["#5462e8", "#7c88f6", "#36b37e", "#e2a336", "#58a6ff"];
+  const rootStyles = window.getComputedStyle(document.documentElement);
+  const palette = ["--brand", "--chart-2", "--success", "--warning", "--info"]
+    .map((token) => rootStyles.getPropertyValue(token).trim())
+    .filter(Boolean);
+  const colors = palette.length > 0 ? palette : ["oklch(0.445 0.089 176)"];
 
   const particles = Array.from({ length: 22 }, (_, i) => {
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
@@ -400,7 +404,7 @@ export function triggerPeakEndConfetti(origin?: { x?: number; y?: number }) {
       size: 4 + Math.random() * 3.5,
       rot: Math.random() * Math.PI * 2,
       vrot: (Math.random() - 0.5) * 0.25,
-      color: palette[i % palette.length],
+      color: colors[i % colors.length],
     };
   });
 

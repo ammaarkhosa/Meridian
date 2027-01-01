@@ -1,31 +1,70 @@
-# Meridian design system
+# Meridian Design System
 
-Meridian helps service teams follow work from a brief through delivery and client sign-off. Give the next decision and the records behind it the most space. Use the interactive demo for examples. The authenticated overview should always reflect workspace records.
+Meridian is a project and operations workspace for service teams, agencies, and consultancies. Give the next decision and the records behind it the most space. Keep chrome quiet, reserve accent color for primary actions and selection, and reflect live workspace data everywhere.
 
-## Surfaces and color
+## 1. Hue-Locked OKLCH Surfaces, Accent & Status Tokens
 
-[Global tokens](src/app/globals.css) drive both themes. Use pine for primary actions and selection. Use text and icons alongside status colors. Reserve translucency for overlays where the active layer must stay legible against content below.
+All tokens live in [src/app/globals.css](src/app/globals.css). Every neutral step is locked to hue angle `185°` (zero mixed grays). Elevation shadows are tinted with the same `185°` surface hue.
 
-| Purpose                 | Token          | Light OKLCH     | Dark OKLCH      |
-| ----------------------- | -------------- | --------------- | --------------- |
-| Canvas                  | `--background` | 0.995 0.001 185 | 0.165 0.006 185 |
-| Rail and quiet sections | `--surface-1`  | 0.973 0.009 180 | 0.145 0.006 185 |
-| Records                 | `--surface-2`  | 1 0 0           | 0.195 0.007 185 |
-| Selection and controls  | `--surface-3`  | 0.965 0.004 185 | 0.23 0.008 185  |
-| Primary accent          | `--brand`      | 0.445 0.089 176 | 0.795 0.108 172 |
+| Role                                            | Token           | Light OKLCH              | Dark OKLCH               |
+| ----------------------------------------------- | --------------- | ------------------------ | ------------------------ |
+| Canvas                                          | `--background`  | `oklch(0.995 0.001 185)` | `oklch(0.165 0.006 185)` |
+| Rail & quiet panels                             | `--surface-1`   | `oklch(0.973 0.006 185)` | `oklch(0.145 0.006 185)` |
+| Record cards & tables                           | `--surface-2`   | `oklch(1 0 0)`           | `oklch(0.195 0.007 185)` |
+| Controls & hover wells                          | `--surface-3`   | `oklch(0.965 0.004 185)` | `oklch(0.23 0.008 185)`  |
+| Hairline divider (`1px`)                        | `--border`      | `oklch(0.9 0.009 185)`   | `oklch(1 0 0 / 8%)`      |
+| Brand accent (Von Restorff: 1 primary CTA/view) | `--brand`       | `oklch(0.445 0.089 176)` | `oklch(0.795 0.108 172)` |
+| Semantic success (≥4.5:1 AA)                    | `--success`     | `oklch(0.46 0.115 155)`  | `oklch(0.7 0.14 155)`    |
+| Semantic warning (≥4.5:1 AA)                    | `--warning`     | `oklch(0.5 0.12 64)`     | `oklch(0.8 0.14 75)`     |
+| Semantic destructive (≥4.5:1 AA)                | `--destructive` | `oklch(0.55 0.22 25)`    | `oklch(0.68 0.19 25)`    |
+| Semantic info (≥4.5:1 AA)                       | `--info`        | `oklch(0.47 0.12 235)`   | `oklch(0.7 0.12 235)`    |
 
-Use a fine dividing line to group related metrics and a stronger edge or shadow for an active overlay. Reserve contour linework for the public and identity screens. Keep charts, labels and editing surfaces clear.
+- Never hardcode raw hex or generic purple/indigo gradients in UI components.
+- Use 8-stop eased `oklab` scrims (`.meridian-scrim-bottom`, `.meridian-scrim-top`) for sticky/overlay transitions.
 
-## Type and layout
+## 2. Typography, Radii & Table Density
 
-- Use Geist for prose and interface labels. Use Geist Mono and tabular figures for project keys, keyboard shortcuts, time and monetary values. Keep labels readable when values grow.
-- Prefer 4px corners on tiny tags, 8px on controls and 12px on larger surfaces. Let content wrap before it collides. Confine horizontal scrolling to wide tables and boards.
-- On phones, place quick actions in the bottom navigation. Maintain 44px touch targets, visible keyboard focus and clearance above the safe area.
-- In a schedule, show dates on a common scale. Include a list view for exact information and projects without dates. Never invent trends for the overview.
+- **Typefaces:** `Geist` (`--font-geist-sans`) for UI/prose and `Geist Mono` (`--font-geist-mono`) for keys, IDs, keyboard shortcuts, durations, and currency.
+- **Numerals:** Apply `.tabular` (`font-variant-numeric: slashed-zero tabular-nums`) on every metric, ID, version, date, and amount.
+- **Weight floor:** Minimum `font-normal` (`400`) on all UI text ≤16px (never `font-light` or `font-thin`).
+- **Radii:** `4px` (`rounded-sm`) for badges and chips, `8px` (`rounded-lg`) for inputs and buttons, `12px` (`rounded-xl`) for record panels and cards.
+- **Table density:** Desktop tables run `36px` headers (`h-9`) and `40px` rows (`h-10`) inside `overflow-x-auto` containers; mobile rows expand to `44px` minimum touch targets.
+- **Buttons:** Always single-line (`whitespace-nowrap`); button groups wrap cleanly on 320–390px screens.
 
-## Motion and accessibility
+## 3. Centralized Primitives & URL State
 
-- The landing page uses GSAP SplitText and ScrollTrigger. Lenis runs on fine pointers when motion is enabled. Leave keyboard navigation and touch scrolling native. The sample tour starts on request.
-- Use [motion tokens](src/components/motion/tokens.ts) for the workspace. Fast, base and slow transitions take 120, 180 and 280 ms with an ease-out curve of `cubic-bezier(0.22, 1, 0.36, 1)`. Keep search and keyboard actions immediately available.
-- Use local feedback for selection, status changes and completed actions. Keep GSAP, Lenis and 3D renderers out of authenticated views. Respect reduced motion and preserve access to all content with effects disabled.
-- Reserve space with a skeleton during loading. Give empty views a permitted next step. Keep valid records visible if part of a response fails validation. Describe how to retry or reload after a failure.
+All reusable primitives live in `src/components/ui/`:
+
+- `button.tsx`, `badge.tsx`, `input.tsx`, `select.tsx`, `table.tsx`, `dialog.tsx`, `sheet.tsx`, `tabs.tsx`, `dropdown-menu.tsx`, `command.tsx`, `sonner.tsx`, `tooltip.tsx`, `skeleton.tsx`.
+- `avatar.tsx`: `AvatarGroup` uses `isolation: isolate` so overlapping team avatars fade smoothly as a single composite group.
+- `record-side-panel.tsx`: Twenty-style slide-over Record Side Panel (`Fields` / `Timeline` / `Tasks` tabs) with mobile drag-to-dismiss bottom sheet so operators inspect records without losing scroll or filter context.
+- `project-schedule.tsx`: Common-scale schedule & milestone view alongside tabular list views.
+- `affect-patterns.tsx`: Centralized AffectUI patterns (`FilterChipBar`, `ChangeSummaryStrip`, `TraceWaterfall`).
+- **URL State:** Workspace filters, view modes, and search queries persist in URL query parameters via `nuqs` (`NuqsAdapter` in `src/components/providers/index.tsx`) across Projects, Tasks, Clients, Documents, Approvals, and Inbox.
+
+## 4. Management Blueprints
+
+- **Record Side Panels (Twenty):** Row clicks open `RecordSidePanel` with copyable record keys, lifecycle stage chevrons, and tabbed details while keeping table context intact.
+- **Uniform Record Headers & Inline Tables (ERPNext):** Consistent key badge + status badge + primary action rail across project, client, and document views.
+- **3-Pane Triage & Safe-Area Mobile Nav (Chatwoot):** `UnifiedInboxView` pairs a queue rail, live notifications stream, and actionable approvals/tasks inspector; mobile bottom navigation respects `env(safe-area-inset-bottom)` with 44px+ targets.
+- **Instant View Switching (AppFlowy / Plane):** URL-synced switching across Table, Grid, Kanban Board, and Schedule views without full-page reloads.
+
+## 5. The 17 Design Polish Invariants
+
+1. **1–2 vertical alignment rails** per layout; avoid jagged mixed indents.
+2. **Real Metadata + 1200×630 Open Graph image** (`src/app/layout.tsx`, `src/app/opengraph-image.tsx`).
+3. **Compositor-only motion** (`transform`/`opacity`) at ≥24fps; respect `prefers-reduced-motion`.
+4. **Single OKLCH hue (`185°`)** across all neutral surface and border shades.
+5. **Single-line buttons (`whitespace-nowrap`)** that stack/wrap cleanly on 320–390px viewports.
+6. **Eased multi-stop `oklab` gradient scrims** (`.meridian-scrim-bottom` / `.meridian-scrim-top`).
+7. **`slashed-zero tabular-nums`** on every ID, key, timestamp, count, and metric.
+8. **Isolated overlapping avatars (`isolation: isolate`)** via `AvatarGroup`.
+9. **Bleed-out sidebar highlights (`-mx-2 px-2`)** so active nav icons never shift horizontally.
+10. **OKLCH semantic status tokens** (`--success`, `--warning`, `--destructive`, `--info`) across all badges and traces.
+11. **Crisp `:focus-visible` outlines** (`2px solid var(--brand)`, `3px` offset, WCAG 2.4.7).
+12. **Zero horizontal page scroll** (`min-w-0`, `overflow-wrap: anywhere`, `overflow-x-auto` confined to tables/boards).
+13. **Weight floor `400`** (`font-normal`) on UI text ≤16px.
+14. **Urgency in words + icon** (never color alone, WCAG 1.4.1).
+15. **Dynamic viewport sizing (`min-h-svh` / `100svh`)** on full-height shells and sheets.
+16. **Hue-tinted elevation shadows** (`oklch(... 185 / alpha)`).
+17. **Hanging quotation marks** (`.hanging-quote`: `hanging-punctuation: first; text-indent: -0.45em`) on quoted notes and reviewer commentary.

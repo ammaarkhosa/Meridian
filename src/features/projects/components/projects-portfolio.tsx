@@ -23,7 +23,8 @@ import {
   SpotlightSurface,
   StageChevronBar,
 } from "@/components/motion/operational-craft";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { FilterChipBar } from "@/components/ui/affect-patterns";
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -201,26 +202,12 @@ export function ProjectsPortfolio({
 
       {/* Filters & view switcher (URL-persisted via nuqs) */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {STATUS_TABS.map((tab) => {
-            const active = statusFilter === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => void setStatusFilter(tab.key)}
-                className={cn(
-                  "cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
-                  active
-                    ? "border-brand/40 bg-brand/10 text-foreground"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+        <FilterChipBar
+          ariaLabel="Filter projects by status"
+          value={statusFilter}
+          onChange={(next) => void setStatusFilter(next)}
+          options={STATUS_TABS.map((t) => ({ value: t.key, label: t.label }))}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <DissolveSearchInput
@@ -366,8 +353,21 @@ export function ProjectsPortfolio({
                     </TableCell>
                     <TableCell className="hidden lg:table-cell">
                       <div className="flex items-center gap-2">
-                        {project.lead ? (
-                          <Avatar className="size-6">
+                        {project.memberPreview.length > 0 ? (
+                          <AvatarGroup>
+                            {project.memberPreview.slice(0, 3).map((m) => (
+                              <Avatar key={m.userId} size="sm" title={m.name}>
+                                <AvatarFallback className="text-[10px]">
+                                  {getInitials(m.name)}
+                                </AvatarFallback>
+                              </Avatar>
+                            ))}
+                            {project.memberCount > 3 ? (
+                              <AvatarGroupCount>+{project.memberCount - 3}</AvatarGroupCount>
+                            ) : null}
+                          </AvatarGroup>
+                        ) : project.lead ? (
+                          <Avatar size="sm">
                             <AvatarFallback className="text-[10px]">
                               {getInitials(project.lead.name)}
                             </AvatarFallback>
@@ -375,7 +375,6 @@ export function ProjectsPortfolio({
                         ) : null}
                         <span className="truncate text-xs text-muted-foreground">
                           {project.lead?.name ?? "Unassigned"}
-                          {project.memberCount > 1 ? ` · +${project.memberCount - 1}` : ""}
                         </span>
                       </div>
                     </TableCell>

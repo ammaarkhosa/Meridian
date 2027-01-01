@@ -2,19 +2,18 @@
 
 import {
   ArrowRightIcon,
-  CheckCircle2Icon,
   Loader2Icon,
   PauseIcon,
   PlayIcon,
   PlusIcon,
   Trash2Icon,
-  XCircleIcon,
   ZapIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { TraceWaterfall } from "@/components/ui/affect-patterns";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,14 +43,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { type AutomationActionType, type AutomationTriggerType } from "@/db/schema/automations";
 import {
@@ -449,62 +440,25 @@ export function AutomationsHub({
         )}
       </section>
 
-      {/* Execution History */}
+      {/* Execution Trace Waterfall */}
       <section className="overflow-hidden rounded-xl border bg-card">
         <div className="flex items-center justify-between border-b px-5 py-3.5">
           <h2 className="text-sm font-semibold">Recent Executions</h2>
-          <span className="text-xs text-muted-foreground">Immutable run log</span>
+          <span className="text-xs text-muted-foreground">Immutable trace waterfall</span>
         </div>
 
-        {runs.length === 0 ? (
-          <div className="px-5 py-10 text-center text-xs text-muted-foreground">
-            Executions appear here automatically when matching workspace events fire.
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Rule</TableHead>
-                <TableHead>Outcome</TableHead>
-                <TableHead className="hidden md:table-cell">Status</TableHead>
-                <TableHead className="text-right">Timestamp</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {runs.map((run) => (
-                <TableRow key={run.id}>
-                  <TableCell className="text-sm font-medium">{run.ruleName}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {run.summary}
-                    {run.errorMessage ? (
-                      <span className="block text-destructive">{run.errorMessage}</span>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {run.status === "succeeded" ? (
-                      <Badge variant="secondary" className="gap-1 text-[11px] text-success">
-                        <CheckCircle2Icon className="size-3" />
-                        Succeeded
-                      </Badge>
-                    ) : run.status === "failed" ? (
-                      <Badge variant="destructive" className="gap-1 text-[11px]">
-                        <XCircleIcon className="size-3" />
-                        Failed
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="text-[11px]">
-                        Skipped
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right text-xs text-muted-foreground tabular">
-                    {formatDateTime(run.createdAt)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <TraceWaterfall
+          emptyMessage="Executions appear here automatically when matching workspace events fire."
+          items={runs.map((run) => ({
+            id: run.id,
+            title: run.ruleName,
+            triggerLabel: run.triggerEvent.replaceAll("_", " "),
+            summary: run.summary,
+            errorMessage: run.errorMessage,
+            status: run.status,
+            timestamp: formatDateTime(run.createdAt),
+          }))}
+        />
       </section>
 
       {/* Create Rule Dialog */}

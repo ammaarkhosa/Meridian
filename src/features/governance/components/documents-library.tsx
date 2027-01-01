@@ -11,10 +11,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { DissolveSearchInput } from "@/components/motion/operational-craft";
+import { FilterChipBar } from "@/components/ui/affect-patterns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,7 +47,7 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { routes } from "@/config/site";
-import { type DocumentStatus, type DocumentVisibility } from "@/db/schema/governance";
+import { type DocumentVisibility } from "@/db/schema/governance";
 import { createDocumentAction } from "@/features/governance/actions";
 import { formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -66,6 +68,8 @@ type DocumentsLibraryProps = {
   projects: GovernanceProjectOption[];
 };
 
+const DOC_STATUS_FILTERS = ["all", "draft", "in_review", "approved", "archived"] as const;
+
 export function DocumentsLibrary({
   organizationId,
   workspaceSlug,
@@ -74,9 +78,15 @@ export function DocumentsLibrary({
   projects,
 }: DocumentsLibraryProps) {
   const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [projectFilter, setProjectFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | DocumentStatus>("all");
+  const [query, setQuery] = useQueryState("q", parseAsString.withDefault(""));
+  const [projectFilter, setProjectFilter] = useQueryState(
+    "project",
+    parseAsString.withDefault("all"),
+  );
+  const [statusFilter, setStatusFilter] = useQueryState(
+    "status",
+    parseAsStringLiteral(DOC_STATUS_FILTERS).withDefault("all"),
+  );
   const [inspectDocId, setInspectDocId] = useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -173,43 +183,30 @@ export function DocumentsLibrary({
         ) : null}
       </div>
 
-      {/* Filters */}
+      {/* Filters (URL-persisted via nuqs) */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              { key: "all", label: "All active" },
-              { key: "draft", label: "Draft" },
-              { key: "in_review", label: "In review" },
-              { key: "approved", label: "Approved" },
-              { key: "archived", label: "Archived" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setStatusFilter(tab.key)}
-              className={cn(
-                "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
-                statusFilter === tab.key
-                  ? "border-brand/40 bg-brand/10 text-foreground"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <FilterChipBar
+          ariaLabel="Filter documents by status"
+          value={statusFilter}
+          onChange={(next) => void setStatusFilter(next)}
+          options={[
+            { value: "all", label: "All active" },
+            { value: "draft", label: "Draft" },
+            { value: "in_review", label: "In review" },
+            { value: "approved", label: "Approved" },
+            { value: "archived", label: "Archived" },
+          ]}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <DissolveSearchInput
             value={query}
-            onChange={setQuery}
+            onChange={(next) => void setQuery(next)}
             placeholder="Search documents..."
             className="w-full basis-full sm:w-56 sm:flex-none"
           />
 
-          <Select value={projectFilter} onValueChange={setProjectFilter}>
+          <Select value={projectFilter} onValueChange={(v) => void setProjectFilter(v)}>
             <SelectTrigger className="h-8 w-44 text-xs">
               <SelectValue />
             </SelectTrigger>

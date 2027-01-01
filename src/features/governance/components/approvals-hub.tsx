@@ -3,20 +3,26 @@
 import {
   AlertCircleIcon,
   BadgeCheckIcon,
+  CheckCircle2Icon,
   CheckIcon,
+  ClockIcon,
   FileTextIcon,
   Loader2Icon,
   MessageSquareWarningIcon,
+  MinusCircleIcon,
   PlusIcon,
+  XCircleIcon,
   XIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { TextStateButton } from "@/components/motion/micro-interactions";
 import { triggerPeakEndConfetti } from "@/components/motion/operational-craft";
+import { ChangeSummaryStrip, FilterChipBar } from "@/components/ui/affect-patterns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -74,6 +80,8 @@ type ApprovalsHubProps = {
   initialDocumentId?: string;
 };
 
+const APPROVAL_TABS = ["pending", "mine", "resolved", "all"] as const;
+
 export function ApprovalsHub({
   organizationId,
   workspaceSlug,
@@ -89,7 +97,10 @@ export function ApprovalsHub({
   initialDocumentId,
 }: ApprovalsHubProps) {
   const router = useRouter();
-  const [tab, setTab] = useState<"mine" | "pending" | "resolved" | "all">("pending");
+  const [tab, setTab] = useQueryState(
+    "view",
+    parseAsStringLiteral(APPROVAL_TABS).withDefault("pending"),
+  );
 
   const [createOpen, setCreateOpen] = useState(initialNewOpen && canRequest);
   const [projectId, setProjectId] = useState(initialProjectId ?? projects[0]?.id ?? "");
@@ -200,9 +211,11 @@ export function ApprovalsHub({
     }
   }
 
+  const pendingCount = approvals.filter((a) => a.status === "pending").length;
   const awaitingMeCount = approvals.filter(
     (a) => a.status === "pending" && a.approver?.id === currentUserId,
   ).length;
+  const resolvedCount = approvals.length - pendingCount;
 
   return (
     <div className="space-y-6">
@@ -227,37 +240,18 @@ export function ApprovalsHub({
         ) : null}
       </div>
 
-      {/* Filter tabs */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {(
-          [
-            { key: "pending", label: "Pending" },
-            {
-              key: "mine",
-              label:
-                awaitingMeCount > 0
-                  ? `Awaiting my review (${awaitingMeCount})`
-                  : "Awaiting my review",
-            },
-            { key: "resolved", label: "Resolved" },
-            { key: "all", label: "All" },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setTab(item.key)}
-            className={cn(
-              "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
-              tab === item.key
-                ? "border-brand/40 bg-brand/10 text-foreground"
-                : "border-border bg-card text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      {/* URL-persisted filter tabs */}
+      <FilterChipBar
+        ariaLabel="Filter approvals"
+        value={tab}
+        onChange={(next) => void setTab(next)}
+        options={[
+          { value: "pending", label: "Pending", count: pendingCount },
+          { value: "mine", label: "Awaiting my review", count: awaitingMeCount },
+          { value: "resolved", label: "Resolved", count: resolvedCount },
+          { value: "all", label: "All", count: approvals.length },
+        ]}
+      />
 
       {/* Approval cards */}
       {filtered.length === 0 ? (
@@ -284,8 +278,28 @@ export function ApprovalsHub({
               <div key={item.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start">
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline" className="gap-1.5 font-normal">
-                      <span className={cn("size-1.5 rounded-full", meta.dotClass)} />
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "gap-1.5 font-normal",
+                        item.status === "rejected" && "border-destructive/40 text-destructive",
+                        item.status === "approved" && "border-success/40 text-foreground",
+                      )}
+                    >
+                      {item.status === "approved" ? (
+                        <CheckCircle2Icon className="size-3 text-success" aria-hidden="true" />
+                      ) : item.status === "rejected" ? (
+                        <XCircleIcon className="size-3 text-destructive" aria-hidden="true" />
+                      ) : item.status === "changes_requested" ? (
+                        <MessageSquareWarningIcon className="size-3 text-info" aria-hidden="true" />
+                      ) : item.status === "canceled" ? (
+                        <MinusCircleIcon
+                          className="size-3 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <ClockIcon className="size-3 text-warning" aria-hidden="true" />
+                      )}
                       {meta.label}
                     </Badge>
                     <Badge variant="secondary" className="font-normal">
@@ -331,19 +345,22 @@ export function ApprovalsHub({
                   </div>
 
                   {item.decidedAt ? (
-                    <div className="mt-2 rounded-lg border bg-subtle px-3 py-2 text-xs">
-                      <span className="font-medium text-foreground">
-                        {item.decidedBy?.name ?? "Reviewer"}
-                      </span>{" "}
-                      <span className="text-muted-foreground">
-                        on {formatDateTime(item.decidedAt)}
-                      </span>
-                      {item.decisionNote ? (
-                        <p className="mt-1 text-muted-foreground">
-                          &ldquo;{item.decisionNote}&rdquo;
-                        </p>
-                      ) : null}
-                    </div>
+                    <ChangeSummaryStrip
+                      className="mt-2"
+                      actor={item.decidedBy?.name ?? "Reviewer"}
+                      label={`marked ${meta.label.toLowerCase()} ·`}
+                      timestamp={formatDateTime(item.decidedAt)}
+                      quote={item.decisionNote}
+                      tone={
+                        item.status === "approved"
+                          ? "success"
+                          : item.status === "rejected"
+                            ? "destructive"
+                            : item.status === "changes_requested"
+                              ? "warning"
+                              : "neutral"
+                      }
+                    />
                   ) : null}
                 </div>
 
