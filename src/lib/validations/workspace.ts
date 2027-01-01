@@ -117,12 +117,6 @@ export const updateMemberRoleSchema = z.object({
   role: z.enum(WORKSPACE_ROLE_VALUES),
 });
 
-export const updateMemberTitleSchema = z.object({
-  organizationId: recordIdSchema,
-  memberId: recordIdSchema,
-  title: textValue.trim().max(80),
-});
-
 export const removeMemberSchema = z.object({
   organizationId: recordIdSchema,
   memberId: recordIdSchema,

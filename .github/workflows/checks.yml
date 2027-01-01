@@ -35,7 +35,8 @@ jobs:
           pnpm install --frozen-lockfile --ignore-scripts
       - name: Generate ephemeral test configuration
         run: echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-      - run: pnpm check
+      - run: pnpm typecheck
+      - run: pnpm format:check
       - run: pnpm test
       - run: pnpm db:check
       - run: pnpm build

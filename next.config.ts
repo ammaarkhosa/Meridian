@@ -39,6 +39,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  productionBrowserSourceMaps: false,
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
@@ -56,10 +57,15 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
+    const target = process.env.VERCEL_TARGET_ENV || process.env.VERCEL_ENV;
+    const noIndex =
+      target === "preview" || target === "staging" || process.env.VERCEL_ENV === "preview";
     return [
       {
         source: "/(.*)",
-        headers: securityHeaders,
+        headers: noIndex
+          ? [...securityHeaders, { key: "X-Robots-Tag", value: "noindex, nofollow" }]
+          : securityHeaders,
       },
       {
         source: "/.well-known/assetlinks.json",

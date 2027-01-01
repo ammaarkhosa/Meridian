@@ -2,14 +2,6 @@ import { type WorkspaceRole } from "@/db/schema/organizations";
 
 import { AppError } from "./errors";
 
-export const WORKSPACE_ROLES: readonly WorkspaceRole[] = [
-  "owner",
-  "admin",
-  "manager",
-  "member",
-  "client",
-] as const;
-
 export const ROLE_META: Record<
   WorkspaceRole,
   { label: string; description: string; rank: number }

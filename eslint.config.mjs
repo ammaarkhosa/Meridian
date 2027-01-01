@@ -26,6 +26,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "drizzle/**",
+    ".agent/**",
     ".agents/**",
     ".claude/**",
     "next-env.d.ts",
