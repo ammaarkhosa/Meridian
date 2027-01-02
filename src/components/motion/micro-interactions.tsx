@@ -1,6 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import { type ComponentProps, type ReactNode } from "react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -11,10 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { transitions } from "./tokens";
 
-/**
- * Effect #14: Inline translucent highlight sweeping across muted status text
- * (replaces generic spinners for "Searching Neon...", "Generating brief...", etc.).
- */
+/** Keep a pending status readable throughout its subtle opacity pulse. */
 export function ShimmerText({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <span className={cn("meridian-shimmer-text inline-block font-medium", className)}>
@@ -23,10 +21,7 @@ export function ShimmerText({ children, className }: { children: ReactNode; clas
   );
 }
 
-/**
- * Effect #6: Simultaneous cross-fade + scale (0.6 -> 1) + rotation (-20deg -> 0)
- * inside a fixed box over 160ms. Ideal for theme toggles, copy buttons, and sort controls.
- */
+/** Keep both icon states in the same fixed box while they cross-fade. */
 export function IconSwap({
   iconKey,
   children,
@@ -36,19 +31,20 @@ export function IconSwap({
   children: ReactNode;
   className?: string;
 }) {
+  const reduced = useReducedMotion();
   return (
     <span className={cn("relative inline-flex size-4 items-center justify-center", className)}>
       <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
+        <m.span
           key={iconKey}
-          initial={{ opacity: 0, scale: 0.6, rotate: -20 }}
+          initial={reduced ? false : { opacity: 0, scale: 0.97, rotate: -8 }}
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          exit={{ opacity: 0, scale: 0.6, rotate: 20 }}
-          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          exit={{ opacity: 0, scale: 0.97, rotate: 8 }}
+          transition={reduced ? transitions.instant : transitions.fast}
           className="inline-flex items-center justify-center"
         >
           {children}
-        </motion.span>
+        </m.span>
       </AnimatePresence>
     </span>
   );
@@ -76,33 +72,57 @@ export function TextStateButton({
   idleIcon?: ReactNode;
   successIcon?: ReactNode;
 }) {
+  const reduced = useReducedMotion();
   const activeLabel =
     state === "pending" ? pendingLabel : state === "success" ? successLabel : idleLabel;
 
   return (
     <Button
       disabled={disabled || state === "pending"}
-      className={cn("relative overflow-hidden whitespace-nowrap active:scale-[0.97]", className)}
+      aria-label={activeLabel}
+      aria-busy={state === "pending"}
+      className={cn(
+        "relative overflow-hidden whitespace-nowrap motion-safe:active:scale-[0.97]",
+        className,
+      )}
       {...props}
     >
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={state}
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 8 }}
-          transition={transitions.base}
-          className="inline-flex items-center justify-center gap-1.5"
+      <span className="relative inline-grid place-items-center">
+        {/* Measure all states without mounting the icons or exposing duplicate labels. */}
+        <span
+          aria-hidden="true"
+          className={cn("invisible col-start-1 row-start-1", Boolean(idleIcon) && "pl-5.5")}
         >
-          {state === "idle" && idleIcon ? idleIcon : null}
-          {state === "success" && successIcon ? successIcon : null}
-          {state === "pending" ? (
-            <ShimmerText className="text-current">{activeLabel}</ShimmerText>
-          ) : (
-            <span>{activeLabel}</span>
-          )}
-        </motion.span>
-      </AnimatePresence>
+          {idleLabel}
+        </span>
+        <span aria-hidden="true" className="invisible col-start-1 row-start-1">
+          {pendingLabel}
+        </span>
+        <span
+          aria-hidden="true"
+          className={cn("invisible col-start-1 row-start-1", Boolean(successIcon) && "pl-6")}
+        >
+          {successLabel}
+        </span>
+        <AnimatePresence mode="popLayout" initial={false}>
+          <m.span
+            key={state}
+            initial={reduced ? false : { opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 4 }}
+            transition={reduced ? transitions.instant : transitions.fast}
+            className="col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5"
+          >
+            {state === "idle" && idleIcon ? idleIcon : null}
+            {state === "success" && successIcon ? successIcon : null}
+            {state === "pending" ? (
+              <ShimmerText className="text-current">{activeLabel}</ShimmerText>
+            ) : (
+              <span>{activeLabel}</span>
+            )}
+          </m.span>
+        </AnimatePresence>
+      </span>
     </Button>
   );
 }
@@ -124,19 +144,19 @@ export function AnimatedCheckbox({
   ariaLabel: string;
   className?: string;
 }) {
+  const reduced = useReducedMotion();
   return (
-    <motion.button
+    <m.button
       type="button"
       role="checkbox"
       aria-checked={checked}
       aria-label={ariaLabel}
       disabled={disabled}
-      whileTap={disabled ? undefined : { scale: 0.92 }}
-      animate={{ scale: checked ? [0.94, 1] : 1 }}
-      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+      whileTap={disabled || reduced ? undefined : { scale: 0.97 }}
+      transition={transitions.spring}
       onClick={onToggle}
       className={cn(
-        "inline-flex size-4.5 shrink-0 items-center justify-center rounded-[5px] border transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45",
+        "relative inline-flex size-4.5 shrink-0 items-center justify-center rounded-[5px] border transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:after:absolute pointer-coarse:after:-inset-3.5",
         checked
           ? "border-success bg-success text-white"
           : "border-muted-foreground/45 bg-background hover:border-foreground/70",
@@ -144,7 +164,7 @@ export function AnimatedCheckbox({
       )}
     >
       <svg viewBox="0 0 12 12" fill="none" className="size-3" aria-hidden="true">
-        <motion.path
+        <m.path
           d="M2.5 6.2L5 8.7L9.6 3.5"
           stroke="currentColor"
           strokeWidth={1.8}
@@ -157,10 +177,10 @@ export function AnimatedCheckbox({
             strokeDashoffset: checked ? 0 : 1,
             opacity: checked ? 1 : 0,
           }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          transition={reduced ? transitions.instant : transitions.base}
         />
       </svg>
-    </motion.button>
+    </m.button>
   );
 }
 
@@ -168,6 +188,7 @@ export function AnimatedCheckbox({
  * Effect #7: Sequential SVG ring + tick draw paired with immediate aria-live status.
  */
 export function SuccessCheck({ label, className }: { label?: string; className?: string }) {
+  const reduced = useReducedMotion();
   return (
     <span
       role="status"
@@ -175,7 +196,7 @@ export function SuccessCheck({ label, className }: { label?: string; className?:
       className={cn("inline-flex items-center gap-1.5", className)}
     >
       <svg viewBox="0 0 20 20" fill="none" className="size-4.5 text-success" aria-hidden="true">
-        <motion.circle
+        <m.circle
           cx="10"
           cy="10"
           r="8"
@@ -185,9 +206,9 @@ export function SuccessCheck({ label, className }: { label?: string; className?:
           strokeDasharray="1 2"
           initial={{ strokeDashoffset: 1 }}
           animate={{ strokeDashoffset: 0 }}
-          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          transition={reduced ? transitions.instant : transitions.base}
         />
-        <motion.path
+        <m.path
           d="M6.5 10.2L8.9 12.6L13.7 7.6"
           stroke="currentColor"
           strokeWidth={1.75}
@@ -197,7 +218,7 @@ export function SuccessCheck({ label, className }: { label?: string; className?:
           strokeDasharray="1 2"
           initial={{ strokeDashoffset: 1 }}
           animate={{ strokeDashoffset: 0 }}
-          transition={{ duration: 0.18, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          transition={reduced ? transitions.instant : { ...transitions.base, delay: 0.06 }}
         />
       </svg>
       {label ? <span className="text-xs font-medium text-foreground">{label}</span> : null}
@@ -205,10 +226,7 @@ export function SuccessCheck({ label, className }: { label?: string; className?:
   );
 }
 
-/**
- * Effect #8 + Polish Tip #8: Overlapping -space-x-2 avatar stack fanning apart cleanly
- * on hover with isolation: isolate so group dimming never creates dark overlap seams.
- */
+/** Lift the active avatar without moving adjacent controls or resizing the row. */
 export function AvatarStack({
   people,
   maxVisible = 4,
@@ -224,16 +242,16 @@ export function AvatarStack({
   const overflow = Math.max(0, people.length - maxVisible);
 
   return (
-    <div
-      className={cn(
-        "group/stack isolate inline-flex items-center -space-x-2 transition-[margin] duration-200 hover:space-x-0.5",
-        className,
-      )}
-    >
+    <div className={cn("isolate inline-flex items-center -space-x-2", className)}>
       {visible.map((person) => (
         <Tooltip key={person.id} delayDuration={120}>
           <TooltipTrigger asChild>
-            <Avatar className="size-7 ring-2 ring-background transition-transform duration-200 ease-out hover:z-10 hover:-translate-y-0.5">
+            <Avatar
+              tabIndex={0}
+              role="img"
+              aria-label={person.name}
+              className="size-7 ring-2 ring-background transition-transform duration-150 ease-[var(--ease-out-quint)] hover:z-10 focus-visible:z-10 motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:-translate-y-0.5"
+            >
               <AvatarFallback className="bg-surface-3 text-[10px] font-semibold text-foreground">
                 {getInitials(person.name)}
               </AvatarFallback>

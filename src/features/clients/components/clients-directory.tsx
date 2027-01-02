@@ -18,7 +18,6 @@ import {
   CopyKeyBadge,
   DissolveSearchInput,
   StageChevronBar,
-  triggerPeakEndConfetti,
 } from "@/components/motion/operational-craft";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -147,9 +146,6 @@ export function ClientsDirectory({
       if (!res.ok) {
         toast.error(res.error.message);
       } else {
-        if (nextStage === "won") {
-          triggerPeakEndConfetti();
-        }
         toast.success(`Moved ${client.name} to ${CLIENT_PIPELINE_STAGE_META[nextStage].label}`);
         router.refresh();
       }

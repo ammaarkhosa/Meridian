@@ -21,7 +21,6 @@ import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { TextStateButton } from "@/components/motion/micro-interactions";
-import { triggerPeakEndConfetti } from "@/components/motion/operational-craft";
 import { ChangeSummaryStrip, FilterChipBar } from "@/components/ui/affect-patterns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -189,9 +188,6 @@ export function ApprovalsHub({
       if (!res.ok) {
         toast.error(res.error.message);
       } else {
-        if (decision === "approved") {
-          triggerPeakEndConfetti();
-        }
         toast.success(`Marked as ${APPROVAL_STATUS_META[decision].label}`);
         setReviewing(null);
         setDecisionNote("");

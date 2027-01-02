@@ -4,6 +4,13 @@ import NumberFlow, { type Format } from "@number-flow/react";
 
 import { cn } from "@/lib/utils";
 
+import { durations, easings } from "./tokens";
+
+const rollTiming = {
+  duration: durations.slow * 1000,
+  easing: `cubic-bezier(${easings.out.join(", ")})`,
+};
+
 type NumberRollProps = {
   value: number;
   format?: Format;
@@ -26,9 +33,10 @@ export function NumberRoll({ value, format, prefix, suffix, className }: NumberR
       prefix={prefix}
       suffix={suffix}
       className={cn("tabular", className)}
-      transformTiming={{ duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
-      spinTiming={{ duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
-      opacityTiming={{ duration: 180, easing: "ease-out" }}
+      respectMotionPreference
+      transformTiming={rollTiming}
+      spinTiming={rollTiming}
+      opacityTiming={{ duration: durations.base * 1000, easing: rollTiming.easing }}
     />
   );
 }

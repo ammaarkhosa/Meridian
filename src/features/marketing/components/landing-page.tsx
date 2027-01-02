@@ -16,6 +16,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/site";
 
+import { LayoutMotion } from "@/components/motion/layout-motion";
 import { KineticProductStage } from "./kinetic-product-stage";
 import styles from "./landing.module.css";
 
@@ -85,7 +86,7 @@ export function LandingPage() {
                 yPercent: 90,
                 opacity: 0.35,
                 duration: 0.65,
-                stagger: 0.065,
+                stagger: 0.04,
                 ease,
               }),
           });
@@ -94,7 +95,7 @@ export function LandingPage() {
           gsap.from(section.querySelectorAll("h2, details, li"), {
             y: 14,
             opacity: 0.5,
-            stagger: 0.045,
+            stagger: { each: 0.03, amount: 0.15 },
             duration: 0.45,
             ease,
             clearProps: "opacity,transform",
@@ -176,7 +177,9 @@ export function LandingPage() {
             aria-label="Interactive sample workspace"
           >
             <ModuleErrorBoundary moduleName="Project demo">
-              <KineticProductStage />
+              <LayoutMotion>
+                <KineticProductStage />
+              </LayoutMotion>
             </ModuleErrorBoundary>
           </section>
         </div>

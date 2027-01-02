@@ -27,7 +27,7 @@ async function HomeContent() {
 
 function HomeSkeleton() {
   return (
-    <div className="flex min-h-svh flex-col bg-background">
+    <div className="meridian-shimmer flex min-h-svh flex-col bg-background">
       <div className="flex h-16 items-center justify-between border-b px-6">
         <Skeleton className="h-5 w-28" />
         <Skeleton className="h-8 w-36" />

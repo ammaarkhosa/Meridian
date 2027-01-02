@@ -13,7 +13,8 @@ import {
   PauseIcon,
   SearchIcon,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import { useState, useEffect, useRef } from "react";
 
 import { SuccessCheck } from "@/components/motion/micro-interactions";
@@ -342,9 +343,9 @@ export function KineticProductStage() {
               className="relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-brand sm:flex-none sm:flex-row sm:gap-1.5 sm:px-2 sm:text-[13px] md:min-h-9 lg:px-3"
             >
               {scene === tab.id && (
-                <motion.span
+                <m.span
                   layoutId="demo-view"
-                  transition={transitions.base}
+                  transition={reduced ? transitions.instant : transitions.base}
                   className="absolute inset-0 rounded-lg bg-brand/10"
                 />
               )}
@@ -415,12 +416,12 @@ export function KineticProductStage() {
               {scene === "search" ? (
                 <SearchDemo key="search" />
               ) : scene === "delivery" ? (
-                <motion.div
+                <m.div
                   key="scene-delivery"
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  transition={transitions.base}
+                  transition={reduced ? transitions.instant : transitions.base}
                   className="grid grid-cols-1 gap-3 md:grid-cols-3"
                 >
                   {(
@@ -443,7 +444,7 @@ export function KineticProductStage() {
                           </span>
                         </div>
                         {items.map((item) => (
-                          <motion.button
+                          <m.button
                             key={item.key}
                             layout
                             transition={transitions.spring}
@@ -459,19 +460,19 @@ export function KineticProductStage() {
                             </div>
                             <p className="mt-1 text-xs font-medium text-foreground">{item.title}</p>
                             <p className="mt-1.5 text-[11px] text-muted-foreground">{item.meta}</p>
-                          </motion.button>
+                          </m.button>
                         ))}
                       </div>
                     );
                   })}
-                </motion.div>
+                </m.div>
               ) : scene === "crm" ? (
-                <motion.div
+                <m.div
                   key="scene-crm"
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  transition={transitions.base}
+                  transition={reduced ? transitions.instant : transitions.base}
                   className="grid grid-cols-1 gap-4 lg:grid-cols-12"
                 >
                   {/* Left account list */}
@@ -557,14 +558,14 @@ export function KineticProductStage() {
                       </div>
                     </div>
                   </div>
-                </motion.div>
+                </m.div>
               ) : (
-                <motion.div
+                <m.div
                   key="scene-portal"
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  transition={transitions.base}
+                  transition={reduced ? transitions.instant : transitions.base}
                   className="space-y-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -610,12 +611,12 @@ export function KineticProductStage() {
                       <span className="text-xs font-semibold">Threaded Task Notes</span>
                       <AnimatePresence initial={false}>
                         {portalMode === "internal" ? (
-                          <motion.div
+                          <m.div
                             key="internal-note"
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: "auto" }}
-                            exit={{ opacity: 0, height: 0 }}
-                            transition={transitions.base}
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={reduced ? transitions.instant : transitions.base}
                             className="overflow-hidden"
                           >
                             <div className="rounded-lg border border-warning/40 bg-warning/8 p-3 text-xs">
@@ -630,7 +631,7 @@ export function KineticProductStage() {
                                 Reserve 8h buffer before quoting Phase 2 integration work.
                               </p>
                             </div>
-                          </motion.div>
+                          </m.div>
                         ) : null}
                       </AnimatePresence>
                       <div className="rounded-lg border bg-card p-3 text-xs">
@@ -691,7 +692,7 @@ export function KineticProductStage() {
                       </div>
                     </div>
                   </div>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </div>

@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RootLoading() {
   return (
-    <div className="flex min-h-svh flex-col bg-background">
+    <div className="meridian-shimmer flex min-h-svh flex-col bg-background">
       <div className="flex h-14 items-center justify-between border-b px-6">
         <Skeleton className="h-5 w-28" />
         <Skeleton className="h-8 w-36" />

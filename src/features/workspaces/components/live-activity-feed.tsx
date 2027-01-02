@@ -1,6 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 
 import { transitions } from "@/components/motion/tokens";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -19,6 +20,7 @@ export type ActivityFeedEntry = {
  * chronological stream with AnimatePresence + layout continuity.
  */
 export function LiveActivityFeed({ events }: { events: ActivityFeedEntry[] }) {
+  const reduced = useReducedMotion();
   if (events.length === 0) {
     return (
       <div className="px-5 py-10 text-center text-sm text-muted-foreground">
@@ -31,14 +33,14 @@ export function LiveActivityFeed({ events }: { events: ActivityFeedEntry[] }) {
     <ul className="divide-y">
       <AnimatePresence initial={false}>
         {events.map((event, idx) => (
-          <motion.li
+          <m.li
             key={event.id}
             layout
-            initial={{ opacity: 0, y: 6 }}
+            initial={reduced ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
               ...transitions.base,
-              delay: Math.min(idx * 0.025, 0.15),
+              delay: reduced ? 0 : Math.min(idx * 0.025, 0.15),
             }}
             className="meridian-row-focus flex items-start gap-3 px-5 py-3"
           >
@@ -62,7 +64,7 @@ export function LiveActivityFeed({ events }: { events: ActivityFeedEntry[] }) {
                 </span>
               </div>
             </div>
-          </motion.li>
+          </m.li>
         ))}
       </AnimatePresence>
     </ul>

@@ -1,6 +1,7 @@
 "use client";
 
-import { motion } from "motion/react";
+import { useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 
 import { transitions } from "@/components/motion/tokens";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,8 @@ export function RadialGauge({
   label,
   className,
 }: RadialGaugeProps) {
-  const clamped = Math.max(0, Math.min(100, Math.round(value)));
+  const reduced = useReducedMotion();
+  const clamped = Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : 0;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
 
@@ -50,7 +52,7 @@ export function RadialGauge({
           strokeWidth={strokeWidth}
           className="stroke-muted"
         />
-        <motion.circle
+        <m.circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
@@ -58,9 +60,9 @@ export function RadialGauge({
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
+          initial={false}
           animate={{ strokeDashoffset: circumference * (1 - clamped / 100) }}
-          transition={transitions.slow}
+          transition={reduced ? transitions.instant : transitions.slow}
           className={TONE_STROKE[tone]}
         />
       </svg>

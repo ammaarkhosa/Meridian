@@ -1,15 +1,13 @@
 "use client";
 
 import { ArrowUpRightIcon, XIcon } from "lucide-react";
-import { motion } from "motion/react";
 import Link from "next/link";
-import { Dialog as RadixDialog } from "radix-ui";
-import { type ReactNode, useState } from "react";
+import { Dialog as RadixDialog, Tabs } from "radix-ui";
+import { type ReactNode } from "react";
 
 import { CopyKeyBadge } from "@/components/motion/operational-craft";
-import { transitions } from "@/components/motion/tokens";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 
 export type RecordSidePanelTab = {
   id: string;
@@ -51,89 +49,66 @@ export function RecordSidePanel({
   tabs,
   footer,
 }: RecordSidePanelProps) {
-  const [activeTabId, setActiveTabId] = useState<string>(tabs[0]?.id ?? "");
-  const resolvedTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
-
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/28 backdrop-blur-[1.5px] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
-        <RadixDialog.Content
-          aria-describedby={undefined}
-          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88svh] w-full flex-col overflow-hidden rounded-t-2xl border-t bg-background shadow-md outline-none md:inset-y-0 md:right-0 md:left-auto md:max-h-svh md:w-[490px] md:rounded-t-none md:border-t-0 md:border-l"
-        >
-          {/* Mobile drag-to-dismiss grip */}
-          <motion.div
-            drag="y"
-            dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0, bottom: 0.45 }}
-            onDragEnd={(_e, info) => {
-              if (info.offset.y > 70 || info.velocity.y > 320) {
-                onOpenChange(false);
-              }
-            }}
-            className="flex cursor-grab justify-center pt-2.5 pb-1 active:cursor-grabbing md:hidden"
+        <ResponsiveDialog variant="record" onDismiss={() => onOpenChange(false)}>
+          <Tabs.Root
+            key={recordKey}
+            defaultValue={tabs[0]?.id}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
           >
-            <span className="h-1 w-10 rounded-full bg-border" aria-hidden="true" />
-          </motion.div>
+            <div className="border-b bg-surface-1/75 px-4 py-4 sm:px-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <CopyKeyBadge value={recordKey} />
+                  {statusBadge}
+                </div>
 
-          {/* Uniform Twenty / ERPNext Record Header */}
-          <div className="border-b bg-surface-1/75 px-5 py-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <CopyKeyBadge value={recordKey} />
-                {statusBadge}
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1">
-                <Button asChild size="sm" variant="outline" className="h-7 gap-1 px-2.5 text-xs">
-                  <Link href={fullHref} onClick={() => onOpenChange(false)}>
-                    <span>{fullLabel}</span>
-                    <ArrowUpRightIcon className="size-3" />
-                  </Link>
-                </Button>
-                <RadixDialog.Close asChild>
+                <div className="flex shrink-0 items-center gap-1">
                   <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="size-8 text-muted-foreground hover:text-foreground"
-                    aria-label="Close record inspector"
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="gap-1 px-2.5 text-xs md:h-7"
                   >
-                    <XIcon className="size-4" />
+                    <Link href={fullHref} onClick={() => onOpenChange(false)}>
+                      <span>{fullLabel}</span>
+                      <ArrowUpRightIcon className="size-3" />
+                    </Link>
                   </Button>
-                </RadixDialog.Close>
+                  <RadixDialog.Close asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="size-11 text-muted-foreground hover:text-foreground md:size-8"
+                      aria-label="Close record inspector"
+                    >
+                      <XIcon className="size-4" />
+                    </Button>
+                  </RadixDialog.Close>
+                </div>
               </div>
-            </div>
 
-            <RadixDialog.Title className="mt-3 text-base leading-snug font-semibold tracking-tight text-foreground">
-              {title}
-            </RadixDialog.Title>
-            {subtitle ? <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p> : null}
+              <RadixDialog.Title className="mt-3 text-base leading-snug font-semibold tracking-tight text-foreground">
+                {title}
+              </RadixDialog.Title>
+              {subtitle ? <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p> : null}
 
-            {headerExtra ? <div className="mt-3">{headerExtra}</div> : null}
+              {headerExtra ? <div className="mt-3">{headerExtra}</div> : null}
 
-            {/* Horizontal browser-style record tabs */}
-            {tabs.length > 1 ? (
-              <div
-                role="tablist"
-                aria-label="Record sections"
-                className="mt-4 -mb-4 flex items-center gap-1 overflow-x-auto"
-              >
-                {tabs.map((tab) => {
-                  const selected = resolvedTab?.id === tab.id;
-                  return (
-                    <button
+              {/* Horizontal browser-style record tabs */}
+              {tabs.length > 1 ? (
+                <Tabs.List
+                  aria-label="Record sections"
+                  className="mt-4 -mb-4 flex items-center gap-1 overflow-x-auto"
+                >
+                  {tabs.map((tab) => (
+                    <Tabs.Trigger
                       key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() => setActiveTabId(tab.id)}
-                      className={cn(
-                        "relative inline-flex cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors",
-                        selected
-                          ? "text-foreground"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
+                      value={tab.id}
+                      className="relative inline-flex min-h-11 shrink-0 items-center gap-1.5 px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:-outline-offset-2 data-[state=active]:text-foreground data-[state=active]:shadow-[inset_0_-2px_var(--brand)] md:min-h-9"
                     >
                       <span>{tab.label}</span>
                       {typeof tab.count === "number" ? (
@@ -141,27 +116,24 @@ export function RecordSidePanel({
                           {tab.count}
                         </span>
                       ) : null}
-                      {selected ? (
-                        <motion.span
-                          layoutId="record-panel-active-tab"
-                          transition={transitions.spring}
-                          className="absolute inset-x-0 bottom-0 h-0.5 bg-brand"
-                        />
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
-          </div>
+                    </Tabs.Trigger>
+                  ))}
+                </Tabs.List>
+              ) : null}
+            </div>
+            {tabs.map((tab) => (
+              <Tabs.Content
+                key={tab.id}
+                value={tab.id}
+                className="px-4 py-4 focus-visible:-outline-offset-2 sm:px-5"
+              >
+                {tab.content}
+              </Tabs.Content>
+            ))}
+          </Tabs.Root>
 
-          {/* Scrollable tab body */}
-          <div className="flex-1 overflow-y-auto px-5 py-4">{resolvedTab?.content}</div>
-
-          {footer ? (
-            <div className="border-t bg-surface-1/60 px-5 py-3 pb-safe">{footer}</div>
-          ) : null}
-        </RadixDialog.Content>
+          {footer ? <div className="border-t bg-surface-1/60 px-5 py-3">{footer}</div> : null}
+        </ResponsiveDialog>
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );

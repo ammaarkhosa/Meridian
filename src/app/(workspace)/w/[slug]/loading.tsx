@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function WorkspaceRouteLoading() {
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div className="meridian-shimmer flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <Skeleton className="h-7 w-52" />
           <Skeleton className="h-4 w-80 max-w-full" />

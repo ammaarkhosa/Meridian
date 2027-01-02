@@ -29,7 +29,7 @@ import {
   WalletIcon,
   ZapIcon,
 } from "lucide-react";
-import { motion } from "motion/react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -275,13 +275,22 @@ export function WorkspaceShell({
     }
 
     function onKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (e.defaultPrevented || e.isComposing) return;
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setCommandOpen((open) => !open);
+        if (!e.repeat) setCommandOpen((open) => !open);
         return;
       }
 
-      if (e.metaKey || e.ctrlKey || e.altKey || isEditableTarget(e.target)) {
+      if (
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        isEditableTarget(e.target) ||
+        document.querySelector(
+          '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+        )
+      ) {
         return;
       }
 
@@ -317,6 +326,24 @@ export function WorkspaceShell({
           e.preventDefault();
           router.push(targetHref);
         }
+        return;
+      }
+
+      if (!e.shiftKey && (key === "j" || key === "k")) {
+        const rows = Array.from(
+          document.querySelectorAll<HTMLElement>("main [data-queue-item]:not(:disabled)"),
+        ).filter((item) => item.getClientRects().length);
+        if (!rows.length) return;
+        e.preventDefault();
+        const here = rows.findIndex((row) => row === document.activeElement);
+        const next =
+          key === "j"
+            ? Math.min(here + 1, rows.length - 1)
+            : here === -1
+              ? rows.length - 1
+              : Math.max(0, here - 1);
+        rows[next].focus({ preventScroll: true });
+        rows[next].scrollIntoView({ block: "nearest", behavior: "instant" });
         return;
       }
 
@@ -380,6 +407,23 @@ export function WorkspaceShell({
     toast.success("Signed out");
     router.push(routes.signIn);
     router.refresh();
+  }
+
+  function chooseTheme(next: string) {
+    if (next === theme) return;
+    const previous = theme ?? "system";
+    setTheme(next);
+    toast.success(
+      next === "system"
+        ? "Following device appearance"
+        : next === "dark"
+          ? "Dark theme applied"
+          : "Light theme applied",
+      {
+        id: "appearance",
+        action: { label: "Undo", onClick: () => setTheme(previous) },
+      },
+    );
   }
 
   const sidebarContent = (
@@ -477,7 +521,7 @@ export function WorkspaceShell({
                 )}
               >
                 {active ? (
-                  <motion.span
+                  <m.span
                     layoutId="sidebar-active-bg"
                     transition={transitions.spring}
                     className="absolute inset-0 rounded-lg bg-sidebar-accent"
@@ -523,7 +567,7 @@ export function WorkspaceShell({
                   )}
                 >
                   {active ? (
-                    <motion.span
+                    <m.span
                       layoutId="sidebar-active-bg"
                       transition={transitions.spring}
                       className="absolute inset-0 rounded-lg bg-sidebar-accent"
@@ -586,7 +630,7 @@ export function WorkspaceShell({
                 Appearance
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
-                <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+                <DropdownMenuRadioGroup value={theme} onValueChange={chooseTheme}>
                   <DropdownMenuRadioItem value="light">
                     <SunIcon /> Light
                   </DropdownMenuRadioItem>
@@ -714,7 +758,7 @@ export function WorkspaceShell({
                   )}
                 >
                   {active ? (
-                    <motion.span
+                    <m.span
                       layoutId="mobile-bottom-pill"
                       transition={transitions.spring}
                       className="absolute inset-x-2 top-1 h-0.5 rounded-full bg-brand"
@@ -752,18 +796,20 @@ export function WorkspaceShell({
       </div>
 
       {/* 0ms 2-Layer Global Search & Command Palette */}
-      <GlobalCommandSearch
-        key={[workspace.id, user.id, workspace.role].join(":")}
-        currentUserId={user.id}
-        open={commandOpen}
-        onOpenChange={setCommandOpen}
-        workspace={workspace}
-        workspaces={workspaces}
-        navItems={allNav}
-        onSwitchWorkspace={handleSwitchWorkspace}
-        onOpenCreateWorkspace={() => setCreateDialogOpen(true)}
-        onSelectTheme={setTheme}
-      />
+      {commandOpen && (
+        <GlobalCommandSearch
+          key={[workspace.id, user.id, workspace.role].join(":")}
+          currentUserId={user.id}
+          open={commandOpen}
+          onOpenChange={setCommandOpen}
+          workspace={workspace}
+          workspaces={workspaces}
+          navItems={allNav}
+          onSwitchWorkspace={handleSwitchWorkspace}
+          onOpenCreateWorkspace={() => setCreateDialogOpen(true)}
+          onSelectTheme={chooseTheme}
+        />
+      )}
 
       {/* Keyboard Shortcuts Cheatsheet Dialog (Plane / Huly style) */}
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
@@ -775,6 +821,7 @@ export function WorkspaceShell({
           <div className="space-y-2 text-xs">
             {[
               { keys: "Ctrl K / /", label: "Open global search & commands" },
+              { keys: "J / K", label: "Next or previous inbox item" },
               { keys: "?", label: "Toggle shortcuts help" },
               { keys: "G then O", label: "Go to Overview" },
               { keys: "G then I", label: "Go to Inbox" },

@@ -37,7 +37,7 @@ All reusable primitives live in `src/components/ui/`:
 
 - `button.tsx`, `badge.tsx`, `input.tsx`, `select.tsx`, `table.tsx`, `dialog.tsx`, `sheet.tsx`, `tabs.tsx`, `dropdown-menu.tsx`, `command.tsx`, `sonner.tsx`, `tooltip.tsx`, `skeleton.tsx`.
 - `avatar.tsx`: `AvatarGroup` uses `isolation: isolate` so overlapping team avatars fade smoothly as a single composite group.
-- `record-side-panel.tsx`: Twenty-style slide-over Record Side Panel (`Fields` / `Timeline` / `Tasks` tabs) with mobile drag-to-dismiss bottom sheet so operators inspect records without losing scroll or filter context.
+- `record-side-panel.tsx` uses Radix tabs for project and client details. Project quick links preserve the project filter and respect workspace permissions. The inspector retains the underlying view and scroll position.
 - `project-schedule.tsx`: Common-scale schedule & milestone view alongside tabular list views.
 - `affect-patterns.tsx`: Centralized AffectUI patterns (`FilterChipBar`, `ChangeSummaryStrip`, `TraceWaterfall`).
 - **URL State:** Workspace filters, view modes, and search queries persist in URL query parameters via `nuqs` (`NuqsAdapter` in `src/components/providers/index.tsx`) across Projects, Tasks, Clients, Documents, Approvals, and Inbox.
@@ -68,3 +68,12 @@ All reusable primitives live in `src/components/ui/`:
 15. **Dynamic viewport sizing (`min-h-svh` / `100svh`)** on full-height shells and sheets.
 16. **Hue-tinted elevation shadows** (`oklch(... 185 / alpha)`).
 17. **Hanging quotation marks** (`.hanging-quote`: `hanging-punctuation: first; text-indent: -0.45em`) on quoted notes and reviewer commentary.
+
+## 6. Motion and keyboard behavior
+
+- The application shell uses strict `LazyMotion` with `domAnimation`. Use the small elements from `motion/react-m`. The workspace and product tour load projection and drag separately via `LayoutMotion`. Keep GSAP, SplitText, ScrollTrigger and Lenis inside the landing page. Tables, forms and mobile sheets use native scrolling.
+- Keep keyboard selection, filtering and palette opening immediate. Use the shared 120–240 ms transitions for occasional state changes. Acknowledge failures in text. Respect reduced motion in CSS, SVG, number changes and theme transitions.
+- Open search with Ctrl/Command + K or slash. Local navigation works during the 150 ms record-search debounce. Changing a query or closing the palette cancels the previous request. Keep the ten-second network deadline and the retry action.
+- On phones, start drag only from the top grip. The list must still scroll while the keyboard is visible. Keep a visible dismissal button, Escape and focus restoration. Use Left/Right to change inspector tabs and J/K to move between inbox entries.
+- Theme changes from the workspace menu and command palette include an Undo action. The board ignores a second move for the same task while the previous request is pending.
+- Verify these interactions on a disposable local database with the browser suite in `tests/browser.mjs`. Check the 320 px sheet, tablet inbox, desktop preview and reduced-motion behavior alongside empty, slow and interrupted requests.

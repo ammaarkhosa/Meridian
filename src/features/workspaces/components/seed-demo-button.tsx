@@ -6,7 +6,6 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { SuccessCheck, TextStateButton } from "@/components/motion/micro-interactions";
-import { triggerPeakEndConfetti } from "@/components/motion/operational-craft";
 import { seedDemoWorkspaceAction } from "@/features/workspaces/actions";
 
 export function SeedDemoButton({
@@ -30,7 +29,6 @@ export function SeedDemoButton({
           return;
         }
         setDone(true);
-        triggerPeakEndConfetti();
         toast.success(
           `Loaded ${res.data.clientsCreated} clients, ${res.data.projectsCreated} projects, and ${res.data.tasksCreated} tasks`,
         );

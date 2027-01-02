@@ -172,6 +172,36 @@ try {
   await page.getByRole("menu").first().waitFor();
   await shot("quick-actions", 320);
   await page.keyboard.press("Escape");
+  await page.getByRole("menu").first().waitFor({ state: "hidden" });
+  await page.keyboard.press("/");
+  await search.waitFor();
+  assert.ok(await search.evaluate((el) => el === document.activeElement));
+  assert.equal(await page.locator("html.lenis").count(), 0);
+  const panel = page.locator('[data-panel="search"]');
+  const bounds = await panel.boundingBox();
+  assert.ok(bounds && Math.abs(bounds.y + bounds.height - 720) < 2 && bounds.width <= 320);
+  await shot("search-mobile", 320);
+  await search.fill("p");
+  await page.getByRole("button", { name: "Clear search query" }).click();
+  assert.equal(await search.inputValue(), "");
+  const handle = await panel.locator("[data-sheet-grip]").boundingBox();
+  assert.ok(handle);
+  const gripY = handle.y + handle.height / 2;
+  await page.mouse.move(160, gripY);
+  await page.mouse.down();
+  await page.mouse.move(160, gripY + 130, { steps: 12 });
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-panel="search"]')?.getBoundingClientRect().bottom >
+      innerHeight + 10,
+  );
+  await page.mouse.up();
+  await search.waitFor({ state: "hidden" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openSearch();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await search.waitFor({ state: "hidden" });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 844, height: 390 });
   await wait();
   await shot("landscape", 844);
@@ -204,6 +234,24 @@ try {
   await wait();
   await shot("search", 1440);
   await page.keyboard.press("Escape");
+  await search.waitFor({ state: "hidden" });
+  await openSearch();
+  assert.equal(await search.inputValue(), "");
+  const beforeTheme = await page.evaluate(() =>
+    document.documentElement.classList.contains("dark"),
+  );
+  await page
+    .getByRole("option", { name: beforeTheme ? "Light theme" : "Dark theme", exact: true })
+    .click();
+  await page.waitForFunction(
+    (before) => document.documentElement.classList.contains("dark") !== before,
+    beforeTheme,
+  );
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.waitForFunction(
+    (before) => document.documentElement.classList.contains("dark") === before,
+    beforeTheme,
+  );
   for (const type of ["projects", "tasks", "time"]) {
     const csv = await ctx.request.get("/api" + root + "/reports/export?type=" + type);
     assert.equal(csv.status(), 200);
@@ -231,6 +279,41 @@ try {
   ]) {
     const list = root + "/" + name;
     await capture(name.replace("/", "-"), list);
+    if (name === "projects") {
+      const inspect = page.getByRole("button", { name: /^Inspect / }).first();
+      await inspect.click();
+      const inspector = page.locator('[data-panel="record"]');
+      const tabs = inspector.getByRole("tab");
+      await tabs.first().focus();
+      await page.keyboard.press("ArrowRight");
+      await tabs.nth(1).and(page.locator('[aria-selected="true"]')).waitFor();
+      assert.equal(
+        await tabs.nth(1).getAttribute("aria-controls"),
+        await inspector.getByRole("tabpanel").getAttribute("id"),
+      );
+      assert.match(
+        await inspector.getByRole("link", { name: /documents/i }).getAttribute("href"),
+        /[?&]project=/,
+      );
+      await shot("project-inspector", 1440);
+      await page.setViewportSize({ width: 320, height: 720 });
+      await shot("project-inspector", 320);
+      await page.keyboard.press("Escape");
+      await inspector.waitFor({ state: "hidden" });
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+    if (name === "inbox") {
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await shot("inbox", 1024);
+      const rows = page.locator("main [data-queue-item]:visible");
+      await rows.first().waitFor();
+      await page.keyboard.press("j");
+      assert.ok(await rows.first().evaluate((el) => document.activeElement === el));
+      await page.keyboard.press("j");
+      await page.keyboard.press("k");
+      assert.ok(await rows.first().evaluate((el) => document.activeElement === el));
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
     if (name === "time") {
       const draft = page.getByPlaceholder("What are you working on?");
       await draft.fill("Timer recovery fixture");
@@ -298,6 +381,16 @@ try {
     if (mode === "slow") await new Promise((r) => setTimeout(r, 1400));
     return route.fulfill({ json: result });
   });
+  mode = "slow";
+  const sent = page.waitForRequest((request) => request.url().includes("q=replaced-query"));
+  await search.fill("replaced-query");
+  await sent;
+  mode = "empty";
+  await search.fill("fresh-query");
+  await page.getByText(/No matches for.*fresh-query/).waitFor();
+  await page.waitForTimeout(1500);
+  assert.equal(await page.getByRole("button", { name: /retry/i }).count(), 0);
+  assert.ok(await page.getByText(/No matches for.*fresh-query/).isVisible());
   for (const kind of ["500", "broken", "timeout"]) {
     mode = kind;
     await search.fill("check-" + kind);

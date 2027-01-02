@@ -18,12 +18,14 @@ import {
   UserIcon,
   XIcon,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import { useRouter } from "next/navigation";
 import { Dialog as RadixDialog } from "radix-ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ShimmerText } from "@/components/motion/micro-interactions";
+import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/site";
@@ -89,7 +91,7 @@ export function GlobalCommandSearch({
 }: GlobalCommandSearchProps) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const dissolveTimerRef = useRef<number | null>(null);
+  const reduced = useReducedMotion();
 
   const [query, setQuery] = useState("");
   const [dissolveGhost, setDissolveGhost] = useState<string | null>(null);
@@ -114,24 +116,6 @@ export function GlobalCommandSearch({
       // In private browsing, keep visits only in this palette instance.
     }
   }
-
-  // Focus input immediately on 0ms open.
-  useEffect(() => {
-    if (!open) return;
-    const raf = window.requestAnimationFrame(() => {
-      inputRef.current?.focus();
-    });
-    return () => window.cancelAnimationFrame(raf);
-  }, [open]);
-
-  // Clean up dissolve timer on unmount.
-  useEffect(() => {
-    return () => {
-      if (dissolveTimerRef.current) {
-        window.clearTimeout(dissolveTimerRef.current);
-      }
-    };
-  }, []);
 
   const trimmedQuery = query.trim();
   const isQueryEligible = open && trimmedQuery.length >= 2;
@@ -214,17 +198,11 @@ export function GlobalCommandSearch({
       inputRef.current?.focus();
       return;
     }
-    setDissolveGhost(previous);
+    if (!reduced) setDissolveGhost(previous);
     setQuery("");
     setResponse(null);
-    if (dissolveTimerRef.current) {
-      window.clearTimeout(dissolveTimerRef.current);
-    }
-    dissolveTimerRef.current = window.setTimeout(() => {
-      setDissolveGhost(null);
-    }, 160);
     inputRef.current?.focus();
-  }, [query]);
+  }, [query, reduced]);
 
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -323,9 +301,10 @@ export function GlobalCommandSearch({
       <RadixDialog.Portal>
         {/* 0ms backdrop & dialog content — zero enter/exit latency on high-frequency Cmd+K */}
         <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px]" />
-        <RadixDialog.Content
-          aria-describedby={undefined}
-          className="fixed top-3 left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-3xl -translate-x-1/2 overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-md outline-none sm:top-[min(11vh,3rem)]"
+        <ResponsiveDialog
+          variant="search"
+          initialFocus={inputRef}
+          onDismiss={() => onOpenChange(false)}
         >
           <RadixDialog.Title className="sr-only">
             Global workspace search and command palette
@@ -333,12 +312,13 @@ export function GlobalCommandSearch({
 
           <CommandPrimitive
             shouldFilter={false}
+            vimBindings={false}
+            label="Search workspace"
             value={selectedValue}
             onValueChange={setSelectedValue}
-            className="flex max-h-[min(560px,calc(100dvh-1.5rem))] flex-col"
+            className="flex min-h-0 flex-1 flex-col md:flex-auto"
           >
-            {/* Search Input Header with Input Clear Dissolve + Inline ShimmerText */}
-            <div className="flex items-center gap-2 border-b px-3.5 py-2.5">
+            <div className="relative z-10 flex shrink-0 items-center gap-2 border-b px-3 pb-2 md:px-3.5 md:py-2.5">
               <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
               <div className="relative min-w-0 flex-1">
                 <CommandPrimitive.Input
@@ -346,32 +326,35 @@ export function GlobalCommandSearch({
                   value={query}
                   maxLength={100}
                   onValueChange={(value) => {
+                    if (dissolveGhost) setDissolveGhost(null);
                     if (value.trim() !== trimmedQuery) setResponse(null);
                     setQuery(value);
                   }}
-                  placeholder="Search records or jump to a page"
-                  className="h-7 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                  placeholder="Search or jump to…"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="go"
+                  className="h-11 w-full bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:h-8 md:text-sm"
                 />
-                {/* Effect #11: Input clear with dissolve ghost */}
-                <AnimatePresence>
-                  {dissolveGhost ? (
-                    <motion.span
-                      key="dissolve-ghost"
-                      initial={{ opacity: 0.7, filter: "blur(0px)", scale: 1 }}
-                      animate={{ opacity: 0, filter: "blur(3px)", scale: 0.98 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 left-0 flex max-w-full items-center truncate text-sm text-muted-foreground"
-                    >
-                      {dissolveGhost}
-                    </motion.span>
-                  ) : null}
-                </AnimatePresence>
+
+                {dissolveGhost && !reduced ? (
+                  <m.span
+                    key="dissolve-ghost"
+                    initial={{ opacity: 0.7, x: 0 }}
+                    animate={{ opacity: 0, x: -4 }}
+                    onAnimationComplete={() => setDissolveGhost(null)}
+                    transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 flex max-w-full items-center truncate text-sm text-muted-foreground"
+                  >
+                    {dissolveGhost}
+                  </m.span>
+                ) : null}
               </div>
 
               {activeSearching ? (
-                <ShimmerText className="hidden text-xs sm:inline-block">Searching…</ShimmerText>
+                <ShimmerText className="hidden text-xs md:inline-block">Searching…</ShimmerText>
               ) : null}
 
               {query ? (
@@ -384,10 +367,13 @@ export function GlobalCommandSearch({
                   <XIcon className="size-3.5" />
                 </button>
               ) : (
-                <kbd className="hidden rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-block">
+                <kbd className="hidden rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground md:inline-block">
                   ESC
                 </kbd>
               )}
+              <RadixDialog.Close className="min-h-11 min-w-11 shrink-0 text-sm font-medium text-brand md:hidden">
+                Cancel
+              </RadixDialog.Close>
             </div>
 
             {activeSearchError ? (
@@ -402,9 +388,15 @@ export function GlobalCommandSearch({
               </div>
             ) : null}
 
-            {/* Two-pane body: scrollable results + Desktop Right-Side Record Peek Preview */}
-            <div className="flex min-h-0 flex-1 divide-x">
-              <CommandPrimitive.List className="min-w-0 flex-1 overflow-y-auto p-1.5">
+            <div className="relative flex min-h-0 flex-auto divide-x">
+              <CommandPrimitive.List
+                aria-busy={activeSearching}
+                className="min-w-0 flex-1 overflow-y-auto overscroll-contain px-1.5"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none sticky top-0 z-10 h-1.5 meridian-scrim-top"
+                />
                 {!hasAnyMatches && !activeSearching && !activeSearchError ? (
                   <div className="px-4 py-10 text-center">
                     <p className="text-sm font-medium text-foreground">
@@ -436,7 +428,7 @@ export function GlobalCommandSearch({
                             value={itemKey}
                             onMouseEnter={() => setSelectedValue(itemKey)}
                             onSelect={() => navigateToRecord(item)}
-                            className="flex min-h-10 cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none select-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
+                            className="flex min-h-11 cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none select-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
                           >
                             <div className="flex min-w-0 items-center gap-2.5">
                               <Icon className="size-4 shrink-0 text-muted-foreground" />
@@ -597,11 +589,15 @@ export function GlobalCommandSearch({
                     </CommandPrimitive.Item>
                   </CommandPrimitive.Group>
                 ) : null}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none sticky bottom-0 z-10 h-1.5 meridian-scrim-bottom"
+                />
               </CommandPrimitive.List>
 
               {/* Desktop Right-Side Record Peek Preview (Twenty pattern) */}
               {activePeekItem ? (
-                <aside className="hidden w-[270px] shrink-0 flex-col justify-between gap-3 overflow-y-auto bg-surface-1/70 p-4 md:flex">
+                <aside className="hidden w-[270px] shrink-0 flex-col justify-between gap-3 overflow-y-auto overscroll-contain bg-surface-1/70 p-4 md:flex">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <Badge
@@ -616,7 +612,7 @@ export function GlobalCommandSearch({
                     </div>
 
                     <div>
-                      <h3 className="text-sm leading-snug font-semibold text-foreground">
+                      <h3 className="line-clamp-3 text-sm leading-snug font-semibold text-foreground">
                         {activePeekItem.title}
                       </h3>
                       <p className="mt-1 text-xs text-muted-foreground">
@@ -657,9 +653,8 @@ export function GlobalCommandSearch({
               ) : null}
             </div>
 
-            {/* Keyboard Footer Hints */}
-            <div className="flex items-center justify-between border-t bg-surface-1/60 px-3.5 py-2 text-[11px] text-muted-foreground">
-              <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center justify-between border-t bg-surface-1/60 px-3.5 py-2 text-[11px] text-muted-foreground">
+              <div className="hidden items-center gap-3 md:flex">
                 <span className="inline-flex items-center gap-1">
                   <kbd className="rounded border bg-background px-1 font-mono text-[10px]">↑↓</kbd>
                   Navigate
@@ -673,7 +668,8 @@ export function GlobalCommandSearch({
                   Focus search
                 </span>
               </div>
-              <span role="status" className="text-xs tabular">
+              <span className="min-w-0 truncate pr-2 md:hidden">{workspace.name}</span>
+              <span role="status" className="shrink-0 text-xs tabular">
                 {activeSearching
                   ? "Searching…"
                   : activeServerResults
@@ -684,7 +680,7 @@ export function GlobalCommandSearch({
               </span>
             </div>
           </CommandPrimitive>
-        </RadixDialog.Content>
+        </ResponsiveDialog>
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );

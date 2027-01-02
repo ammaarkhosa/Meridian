@@ -7,9 +7,9 @@ import {
   MoreHorizontalIcon,
   PlusIcon,
 } from "lucide-react";
-import { motion } from "motion/react";
+import * as m from "motion/react-m";
 import { useRouter } from "next/navigation";
-import { type DragEvent, useMemo, useState } from "react";
+import { type DragEvent, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { transitions } from "@/components/motion/tokens";
@@ -50,6 +50,7 @@ export function ProjectBoard({
   onQuickCreate,
 }: ProjectBoardProps) {
   const router = useRouter();
+  const moving = useRef(new Set<string>());
   const [pendingMoves, setPendingMoves] = useState<Record<string, TaskStatus>>({});
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropColumn, setDropColumn] = useState<TaskStatus | null>(null);
@@ -65,28 +66,31 @@ export function ProjectBoard({
 
   async function moveToStatus(taskId: string, targetStatus: TaskStatus) {
     const current = optimisticTasks.find((t) => t.id === taskId);
-    if (!current || current.status === targetStatus) return;
-
+    if (!canEdit || !current || current.status === targetStatus || moving.current.has(taskId))
+      return;
+    moving.current.add(taskId);
     setPendingMoves((prev) => ({ ...prev, [taskId]: targetStatus }));
-
-    const res = await moveTaskAction(
-      { organizationId, taskId, status: targetStatus },
-      workspaceSlug,
-    );
-    setPendingMoves((prev) => {
-      const next = { ...prev };
-      delete next[taskId];
-      return next;
-    });
-    if (!res.ok) {
-      toast.error(res.error.message);
-    } else {
-      router.refresh();
+    try {
+      const res = await moveTaskAction(
+        { organizationId, taskId, status: targetStatus },
+        workspaceSlug,
+      );
+      if (!res.ok) toast.error(res.error.message);
+      else router.refresh();
+    } catch {
+      toast.error("Could not confirm the move. Check your connection and refresh the board.");
+    } finally {
+      moving.current.delete(taskId);
+      setPendingMoves((prev) => {
+        const next = { ...prev };
+        delete next[taskId];
+        return next;
+      });
     }
   }
 
   function handleDragStart(event: DragEvent<HTMLDivElement>, taskId: string) {
-    if (!canEdit) return;
+    if (!canEdit || moving.current.has(taskId)) return;
     setDraggingId(taskId);
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", taskId);
@@ -101,7 +105,7 @@ export function ProjectBoard({
 
   function handleDrop(event: DragEvent<HTMLDivElement>, column: TaskStatus) {
     event.preventDefault();
-    const taskId = event.dataTransfer.getData("text/plain") || draggingId;
+    const taskId = draggingId;
     setDraggingId(null);
     setDropColumn(null);
     if (taskId && canEdit) {
@@ -152,7 +156,7 @@ export function ProjectBoard({
                 const completedSubs = task.subtasks.filter((s) => s.status === "done").length;
 
                 return (
-                  <motion.div
+                  <m.div
                     key={task.id}
                     layout
                     transition={transitions.spring}
@@ -163,7 +167,8 @@ export function ProjectBoard({
                     )}
                   >
                     <div
-                      draggable={canEdit}
+                      aria-busy={!!pendingMoves[task.id]}
+                      draggable={canEdit && !pendingMoves[task.id]}
                       onDragStart={(e) => handleDragStart(e, task.id)}
                       onDragEnd={() => {
                         setDraggingId(null);
@@ -196,6 +201,7 @@ export function ProjectBoard({
                               {BOARD_COLUMNS.filter((c) => c !== task.status).map((target) => (
                                 <DropdownMenuItem
                                   key={target}
+                                  disabled={!!pendingMoves[task.id]}
                                   onSelect={() => moveToStatus(task.id, target)}
                                 >
                                   {TASK_STATUS_META[target].label}
@@ -261,7 +267,7 @@ export function ProjectBoard({
                         ) : null}
                       </div>
                     </div>
-                  </motion.div>
+                  </m.div>
                 );
               })}
 

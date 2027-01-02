@@ -3,8 +3,10 @@
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useRef } from "react";
+import { flushSync } from "react-dom";
 
 import { IconSwap } from "@/components/motion/micro-interactions";
+import { durations, easings } from "@/components/motion/tokens";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,30 +16,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-type ViewTransitionDoc = Document & {
-  startViewTransition?: (callback: () => void) => {
-    ready: Promise<void>;
-  };
-};
-
-/**
- * Effect #09 (Colour Flood) + Effect #6 (Icon Swap):
- * Circular View Transition clip-path expanding from the toggle button over 250ms,
- * automatically falling back to an instant switch when unsupported or under reduced motion.
- */
+/** Reveal the selected theme from the trigger, with an instant fallback. */
 export function ThemeToggle() {
   const { theme, resolvedTheme, setTheme } = useTheme();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
-  function applyThemeWithFlood(nextTheme: string) {
+  async function applyThemeWithFlood(nextTheme: string) {
     if (nextTheme === theme) return;
 
-    const doc = typeof document !== "undefined" ? (document as ViewTransitionDoc) : null;
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (!doc?.startViewTransition || prefersReduced || !triggerRef.current) {
+    if (
+      !document.startViewTransition ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !triggerRef.current
+    ) {
       setTheme(nextTheme);
       return;
     }
@@ -50,26 +41,32 @@ export function ThemeToggle() {
       Math.max(y, window.innerHeight - y),
     );
 
-    const transition = doc.startViewTransition(() => {
-      setTheme(nextTheme);
-    });
-
-    transition.ready
-      .then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`],
-          },
-          {
-            duration: 250,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-            pseudoElement: "::view-transition-new(root)",
-          },
-        );
-      })
-      .catch(() => {
-        // Fallback silently if transition is interrupted.
+    let transition: ViewTransition;
+    try {
+      transition = document.startViewTransition(() => {
+        // Capture the new palette only after React has applied the class change.
+        flushSync(() => setTheme(nextTheme));
       });
+    } catch {
+      setTheme(nextTheme);
+      return;
+    }
+
+    try {
+      await transition.ready;
+      document.documentElement.animate(
+        {
+          clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`],
+        },
+        {
+          duration: durations.slow * 1000,
+          easing: `cubic-bezier(${easings.out.join(", ")})`,
+          pseudoElement: "::view-transition-new(root)",
+        },
+      );
+    } catch {
+      // A newer selection can skip this transition. Never replay a stale theme.
+    }
   }
 
   const activeIconKey = resolvedTheme ?? "system";

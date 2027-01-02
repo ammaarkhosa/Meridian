@@ -236,12 +236,9 @@
   }
 }
 
-@keyframes meridian-shimmer-text-sweep {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: -100% 0;
+@keyframes meridian-status-pulse {
+  50% {
+    opacity: 0.8;
   }
 }
 
@@ -269,7 +266,12 @@
   overflow: hidden;
 }
 
+.meridian-shimmer .meridian-shimmer::after {
+  content: none;
+}
+
 .meridian-shimmer::after {
+  pointer-events: none;
   content: "";
   position: absolute;
   inset: 0;
@@ -284,19 +286,8 @@
 
 /* Inline status shimmer text (replaces centered spinners during async search/sync) */
 .meridian-shimmer-text {
-  background: linear-gradient(
-    90deg,
-    var(--muted-foreground) 0%,
-    var(--muted-foreground) 38%,
-    var(--foreground) 50%,
-    var(--muted-foreground) 62%,
-    var(--muted-foreground) 100%
-  );
-  background-size: 220% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  animation: meridian-shimmer-text-sweep 1.6s linear infinite;
+  color: var(--foreground);
+  animation: meridian-status-pulse 1.4s ease-in-out infinite;
 }
 
 /* Damped horizontal error oscillation (Effect #10) */
@@ -368,6 +359,7 @@
   html {
     scroll-behavior: auto;
   }
+  .meridian-spotlight::before,
   .meridian-shimmer::after {
     animation: none;
     display: none;
@@ -518,6 +510,10 @@ html.lenis body {
     overflow: auto;
     overscroll-behavior: contain;
   }
+}
+
+[data-queue-item] {
+  scroll-margin-block: 5rem calc(6rem + env(safe-area-inset-bottom));
 }
 
 .meridian-workspace h1 {

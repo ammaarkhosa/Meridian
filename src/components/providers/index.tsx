@@ -1,6 +1,6 @@
 "use client";
 
-import { MotionConfig } from "motion/react";
+import { domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import { ThemeProvider } from "next-themes";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { type ReactNode } from "react";
@@ -15,11 +15,13 @@ export function Providers({ children }: { children: ReactNode }) {
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
         {/* Respect the OS "reduce motion" setting for every Motion animation. */}
         <MotionConfig reducedMotion="user">
-          <TooltipProvider delayDuration={300}>
-            <NetworkStatusBanner />
-            {children}
-            <Toaster position="bottom-right" />
-          </TooltipProvider>
+          <LazyMotion features={domAnimation} strict>
+            <TooltipProvider delayDuration={300}>
+              <NetworkStatusBanner />
+              {children}
+              <Toaster position="bottom-right" />
+            </TooltipProvider>
+          </LazyMotion>
         </MotionConfig>
       </ThemeProvider>
     </NuqsAdapter>
