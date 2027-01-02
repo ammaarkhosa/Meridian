@@ -247,7 +247,23 @@ try {
     (before) => document.documentElement.classList.contains("dark") !== before,
     beforeTheme,
   );
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.setViewportSize({ width: 320, height: 720 });
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await undo.waitFor();
+  await page.waitForFunction(
+    () => {
+      const toast = document.querySelector("[data-sonner-toast]");
+      const nav = document.querySelector('nav[aria-label="Mobile quick navigation"]');
+      return (
+        toast && nav && toast.getBoundingClientRect().bottom <= nav.getBoundingClientRect().top
+      );
+    },
+    undefined,
+    { timeout: 3500 },
+  );
+  await shot("theme-undo", 320);
+  await undo.click();
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForFunction(
     (before) => document.documentElement.classList.contains("dark") === before,
     beforeTheme,
@@ -298,6 +314,14 @@ try {
       await shot("project-inspector", 1440);
       await page.setViewportSize({ width: 320, height: 720 });
       await shot("project-inspector", 320);
+      assert.ok(
+        await inspector
+          .locator('[aria-label="Stage progression"] button span')
+          .evaluateAll(
+            (labels) =>
+              labels.length > 0 && labels.every((el) => el.scrollWidth <= el.clientWidth + 1),
+          ),
+      );
       await page.keyboard.press("Escape");
       await inspector.waitFor({ state: "hidden" });
       await page.setViewportSize({ width: 1440, height: 900 });

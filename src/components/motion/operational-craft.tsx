@@ -306,14 +306,15 @@ export function StageChevronBar<T extends string>({
         const clickable = Boolean(onSelect) && !disabled && !isCurrent;
 
         return (
-          <li key={stage.value} className="flex min-w-0 flex-1 items-center">
+          <li key={stage.value} className="flex flex-auto shrink-0 items-center">
             <button
               type="button"
               disabled={!clickable}
               aria-current={isCurrent ? "step" : undefined}
               onClick={() => clickable && onSelect?.(stage.value)}
               className={cn(
-                "relative flex h-7 w-full items-center justify-center gap-1.5 rounded-md px-2.5 font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                "relative flex min-h-7 w-full items-center justify-center gap-1 rounded-md px-1.5 font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:px-2.5",
+                onSelect && "max-md:min-h-11 pointer-coarse:min-h-11",
                 isCurrent
                   ? "bg-brand text-brand-foreground shadow-2xs"
                   : isPast

@@ -330,7 +330,7 @@ export function GlobalCommandSearch({
                     if (value.trim() !== trimmedQuery) setResponse(null);
                     setQuery(value);
                   }}
-                  placeholder="Search or jump to…"
+                  placeholder={dissolveGhost ? "" : "Search or jump to…"}
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
@@ -664,8 +664,8 @@ export function GlobalCommandSearch({
                   Open
                 </span>
                 <span className="hidden items-center gap-1 sm:inline-flex">
-                  <kbd className="rounded border bg-background px-1 font-mono text-[10px]">/</kbd>
-                  Focus search
+                  <kbd className="rounded border bg-background px-1 font-mono text-[10px]">Esc</kbd>
+                  Close
                 </span>
               </div>
               <span className="min-w-0 truncate pr-2 md:hidden">{workspace.name}</span>

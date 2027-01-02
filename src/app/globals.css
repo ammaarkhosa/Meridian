@@ -567,7 +567,11 @@ html.lenis body {
     height: auto;
     flex: 1 0 auto;
   }
-  [data-sonner-toaster][data-y-position="bottom"] {
+}
+
+@media (width < 48rem) {
+  /* Sonner injects its base offset after the app styles. Reserve the fixed workspace nav. */
+  body:has(.meridian-workspace) [data-sonner-toaster][data-y-position="bottom"] {
     bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   }
 }

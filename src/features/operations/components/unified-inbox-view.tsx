@@ -411,7 +411,7 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-1.5">
-                            <span className="font-mono text-[11px] text-muted-foreground tabular">
+                            <span className="max-w-[40%] shrink-0 truncate font-mono text-[11px] whitespace-nowrap text-muted-foreground tabular">
                               {task.key}
                             </span>
                             <span className="truncate text-sm font-medium">{task.title}</span>

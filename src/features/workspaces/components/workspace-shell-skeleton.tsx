@@ -2,11 +2,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function WorkspaceShellSkeleton() {
   return (
-    <div className="flex min-h-svh bg-background">
+    <div className="meridian-shimmer flex min-h-svh bg-background">
       <aside className="hidden w-[244px] shrink-0 border-r border-sidebar-border bg-sidebar p-3 md:block">
         <Skeleton className="h-9 w-full rounded-md" />
         <Skeleton className="mt-3 h-8 w-full rounded-md" />
-        <div className="meridian-shimmer mt-6 space-y-2">
+        <div className="mt-6 space-y-2">
           <Skeleton className="h-7 w-full rounded-md" />
           <Skeleton className="h-7 w-full rounded-md" />
           <Skeleton className="h-7 w-4/5 rounded-md" />
