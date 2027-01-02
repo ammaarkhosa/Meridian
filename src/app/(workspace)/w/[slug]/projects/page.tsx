@@ -59,6 +59,7 @@ async function ProjectsContent({
           workspaceSlug={organization.slug}
           workspaceCurrency={organization.currency}
           canViewClients={canViewClients}
+          canViewFinance={hasPermission(membership.role, "expense:log")}
           currentUserId={session.user.id}
           canCreate={canCreate}
           projects={projects}

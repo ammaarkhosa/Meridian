@@ -100,6 +100,7 @@ type ProjectsPortfolioProps = {
   workspaceSlug: string;
   workspaceCurrency: string;
   canViewClients: boolean;
+  canViewFinance: boolean;
   currentUserId: string;
   canCreate: boolean;
   projects: ProjectSummaryItem[];
@@ -114,6 +115,7 @@ export function ProjectsPortfolio({
   workspaceSlug,
   workspaceCurrency,
   canViewClients,
+  canViewFinance,
   currentUserId,
   canCreate,
   projects,
@@ -551,21 +553,22 @@ export function ProjectsPortfolio({
             },
             {
               id: "shortcuts",
-              label: "Surfaces",
+              label: "Quick links",
               content: (
                 <div className="space-y-2.5 text-xs">
-                  <p className="text-muted-foreground">
-                    Jump straight to delivery views for{" "}
-                    <span className="font-mono font-medium text-foreground">
-                      {inspectedProject.key}
-                    </span>
-                    :
-                  </p>
                   <div className="grid grid-cols-1 gap-2">
                     {[
                       {
-                        label: "Tasks, Kanban Board & Gantt Timeline",
+                        label: "Project tasks",
                         href: routes.workspaceProject(workspaceSlug, inspectedProject.id),
+                      },
+                      {
+                        label: "Kanban board",
+                        href: `${routes.workspaceProject(workspaceSlug, inspectedProject.id)}?tab=board`,
+                      },
+                      {
+                        label: "Timeline and milestones",
+                        href: `${routes.workspaceProject(workspaceSlug, inspectedProject.id)}?tab=milestones`,
                       },
                       ...(canViewClients && inspectedProject.client
                         ? [
@@ -579,22 +582,29 @@ export function ProjectsPortfolio({
                           ]
                         : []),
                       {
-                        label: "Workspace Documents & SOWs",
-                        href: routes.workspaceDocuments(workspaceSlug),
+                        label: "Project documents",
+                        href: {
+                          pathname: routes.workspaceDocuments(workspaceSlug),
+                          query: { project: inspectedProject.id },
+                        },
                       },
-                      {
-                        label: "Budgets & Time Burn",
-                        href: routes.workspaceBudgets(workspaceSlug),
-                      },
+                      ...(canViewFinance
+                        ? [
+                            {
+                              label: "Workspace budgets and expenses",
+                              href: routes.workspaceBudgets(workspaceSlug),
+                            },
+                          ]
+                        : []),
                     ].map((dest) => (
                       <Link
                         key={dest.label}
                         href={dest.href}
-                        onClick={() => setInspectProjectId(null)}
-                        className="flex items-center justify-between rounded-lg border bg-card px-3.5 py-2.5 font-medium text-foreground transition-colors hover:border-brand/45 hover:text-brand"
+                        onNavigate={() => setInspectProjectId(null)}
+                        className="flex min-h-11 items-center justify-between gap-3 rounded-lg border bg-card px-3.5 py-2.5 font-medium wrap-anywhere text-foreground transition-colors hover:border-brand/45 hover:text-brand"
                       >
                         <span>{dest.label}</span>
-                        <ArrowUpRightIcon className="size-3.5 text-muted-foreground" />
+                        <ArrowUpRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
                       </Link>
                     ))}
                   </div>

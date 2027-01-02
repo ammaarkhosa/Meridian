@@ -55,8 +55,14 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
   );
   const [busy, setBusy] = useState(false);
 
-  const visibleNotifications =
-    filter === "unread" ? data.notifications.filter((n) => !n.readAt) : data.notifications;
+  // The server returns a recent window and a separate workspace-wide unread count.
+  const recentUnread = data.notifications.filter((notification) => !notification.readAt);
+  const olderUnreadCount = Math.max(0, data.unreadNotificationsCount - recentUnread.length);
+  const visibleNotifications = filter === "unread" ? recentUnread : data.notifications;
+  const approvalPreview = data.pendingApprovals.slice(0, 6);
+  const taskPreview = data.attentionTasks.slice(0, 8);
+  const visibleApprovals = queue === "all" ? approvalPreview : data.pendingApprovals;
+  const visibleTasks = queue === "all" ? taskPreview : data.attentionTasks;
 
   async function handleMarkAllRead() {
     setBusy(true);
@@ -67,6 +73,8 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
         toast.success("All notifications marked as read");
         router.refresh();
       }
+    } catch {
+      toast.error("Couldn’t mark notifications as read. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -74,18 +82,28 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
 
   async function handleOpenNotification(item: NotificationListItem) {
     if (!item.readAt) {
-      await markNotificationReadAction(organizationId, item.id, workspaceSlug);
+      try {
+        const result = await markNotificationReadAction(organizationId, item.id, workspaceSlug);
+        if (!result.ok) toast.error(result.error.message);
+      } catch {
+        toast.error("Couldn’t mark this notification as read. Try again when online.");
+      }
     }
-    if (item.href) {
+    if (item.href && isWorkspaceLink(item.href)) {
       router.push(item.href);
     }
     router.refresh();
   }
 
+  function isWorkspaceLink(href: string) {
+    const workspace = routes.workspace(workspaceSlug);
+    return href === workspace || href.startsWith(`${workspace}/`);
+  }
+
   const overdueCount = data.attentionTasks.filter((t) => t.isOverdue).length;
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -98,32 +116,39 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
             ) : null}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Unified triage for notifications, pending approvals, and tasks requiring your attention.
+            Recent notifications, pending approvals and assigned tasks.
           </p>
         </div>
 
         {data.unreadNotificationsCount > 0 ? (
           <Button variant="outline" size="sm" disabled={busy} onClick={handleMarkAllRead}>
             <CheckCheckIcon />
-            Mark all read
+            {busy ? "Marking as read…" : "Mark all notifications read"}
           </Button>
         ) : null}
       </div>
 
       {/* 3-Pane Triage Layout */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div
+        className={cn(
+          "grid grid-cols-1 items-start gap-5",
+          queue === "all"
+            ? "@min-[40rem]:grid-cols-2 @min-[56rem]:grid-cols-[11.5rem_minmax(0,1.2fr)_minmax(0,1fr)]"
+            : "@min-[56rem]:grid-cols-[11.5rem_minmax(0,1fr)]",
+        )}
+      >
         {/* Pane 1: Queue rail */}
-        <aside className="rounded-xl border bg-surface-1 p-3 lg:col-span-2">
+        <aside className="col-span-full min-w-0 rounded-xl border bg-surface-1 p-2 @min-[56rem]:col-span-1 @min-[56rem]:p-3">
           <p className="px-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
             Queues
           </p>
-          <div className="mt-2 flex flex-row gap-1 overflow-x-auto lg:flex-col">
+          <div className="mt-2 grid grid-cols-3 gap-1 @min-[56rem]:grid-cols-1">
             {(
               [
                 {
                   key: "all",
                   label: "All activity",
-                  count: data.notifications.length,
+                  count: visibleNotifications.length + approvalPreview.length + taskPreview.length,
                   icon: InboxIcon,
                 },
                 {
@@ -149,14 +174,19 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
                   aria-pressed={active}
                   onClick={() => void setQueue(item.key)}
                   className={cn(
-                    "flex min-h-9 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:w-full",
+                    "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-xs font-medium transition-colors @min-[30rem]:flex-row @min-[30rem]:justify-between @min-[30rem]:gap-2 @min-[30rem]:px-2.5",
                     active
                       ? "bg-card text-foreground shadow-2xs ring-1 ring-border"
                       : "text-muted-foreground hover:bg-card/60 hover:text-foreground",
                   )}
                 >
                   <span className="flex items-center gap-2">
-                    <Icon className={cn("size-3.5 shrink-0", active && "text-brand")} />
+                    <Icon
+                      className={cn(
+                        "hidden size-3.5 shrink-0 @min-[30rem]:block",
+                        active && "text-brand",
+                      )}
+                    />
                     <span>{item.label}</span>
                   </span>
                   <span className="font-mono text-[10px] text-muted-foreground tabular">
@@ -168,7 +198,7 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
           </div>
 
           {overdueCount > 0 ? (
-            <div className="mt-4 hidden rounded-lg border border-destructive/30 bg-destructive/5 p-2.5 text-xs lg:block">
+            <div className="mt-4 hidden rounded-lg border border-destructive/30 bg-destructive/5 p-2.5 text-xs @min-[56rem]:block">
               <div className="flex items-center gap-1.5 font-medium text-destructive">
                 <AlertTriangleIcon className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="tabular">{overdueCount} overdue</span>
@@ -182,11 +212,11 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
 
         {/* Pane 2: Notifications stream */}
         {queue === "all" ? (
-          <section className="overflow-hidden rounded-xl border bg-card lg:col-span-6">
-            <div className="flex items-center justify-between border-b px-5 py-3.5">
+          <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
               <div className="flex items-center gap-2">
                 <BellIcon className="size-4 text-muted-foreground" />
-                <h2 className="text-sm font-semibold">Notifications</h2>
+                <h2 className="text-sm font-semibold">Recent notifications</h2>
               </div>
               <div className="flex items-center gap-1 rounded-lg border bg-surface-1 p-0.5">
                 <button
@@ -194,7 +224,7 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
                   aria-pressed={filter === "all"}
                   onClick={() => void setFilter("all")}
                   className={cn(
-                    "cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors",
+                    "min-h-8 min-w-11 rounded-md px-2 text-xs font-medium transition-colors pointer-coarse:min-h-11",
                     filter === "all"
                       ? "bg-card text-foreground shadow-2xs"
                       : "text-muted-foreground hover:text-foreground",
@@ -207,26 +237,46 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
                   aria-pressed={filter === "unread"}
                   onClick={() => void setFilter("unread")}
                   className={cn(
-                    "cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors",
+                    "min-h-8 rounded-md px-2 text-xs font-medium transition-colors pointer-coarse:min-h-11",
                     filter === "unread"
                       ? "bg-card text-foreground shadow-2xs"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  Unread ({data.unreadNotificationsCount})
+                  Unread ({recentUnread.length})
                 </button>
               </div>
             </div>
 
+            {olderUnreadCount > 0 ? (
+              <p className="border-b bg-surface-1 px-4 py-2.5 text-xs text-muted-foreground">
+                {olderUnreadCount} older{" "}
+                {olderUnreadCount === 1 ? "notification is" : "notifications are"} still unread
+                outside this list.
+              </p>
+            ) : null}
             {visibleNotifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
                 <InboxIcon className="size-5 text-muted-foreground" />
-                <p className="mt-3 text-sm font-medium">Inbox zero</p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-3 text-sm font-medium">
                   {filter === "unread"
-                    ? "No unread notifications remaining."
-                    : "Mentions, assignments, approvals, and automation alerts appear here."}
+                    ? "No recent unread notifications"
+                    : "No recent notifications"}
                 </p>
+                {filter === "unread" && data.notifications.length > 0 ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-3"
+                    onClick={() => void setFilter("all")}
+                  >
+                    Show all recent notifications
+                  </Button>
+                ) : (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Mentions, assignments, approvals and automation alerts appear here.
+                  </p>
+                )}
               </div>
             ) : (
               <ul className="divide-y">
@@ -235,10 +285,11 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
                   return (
                     <li key={item.id}>
                       <button
+                        data-queue-item=""
                         type="button"
                         onClick={() => handleOpenNotification(item)}
                         className={cn(
-                          "flex w-full items-start gap-3 px-5 py-3.5 text-left transition-colors hover:bg-muted/40",
+                          "flex w-full items-start gap-3 px-5 py-3.5 text-left transition-colors hover:bg-muted/40 focus-visible:-outline-offset-2",
                           unread && "bg-brand/5",
                         )}
                       >
@@ -261,12 +312,12 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
                           {item.body ? (
                             <p className="mt-0.5 text-xs text-muted-foreground">{item.body}</p>
                           ) : null}
-                          <p className="mt-1 text-[11px] text-muted-foreground/80 tabular">
+                          <p className="mt-1 text-[11px] text-muted-foreground tabular">
                             {item.actorName ? `${item.actorName} · ` : ""}
                             {formatDateTime(item.createdAt)}
                           </p>
                         </div>
-                        {item.href ? (
+                        {item.href && isWorkspaceLink(item.href) ? (
                           <ArrowRightIcon className="mt-1 size-3.5 shrink-0 text-muted-foreground" />
                         ) : null}
                       </button>
@@ -279,7 +330,7 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
         ) : null}
 
         {/* Pane 3: Actionable Approvals & Attention Tasks */}
-        <div className={cn("space-y-5", queue === "all" ? "lg:col-span-4" : "lg:col-span-10")}>
+        <div className="min-w-0 space-y-5">
           {/* Pending Approvals */}
           {queue === "all" || queue === "approvals" ? (
             <section className="overflow-hidden rounded-xl border bg-card">
@@ -302,11 +353,12 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
                 </div>
               ) : (
                 <ul className="divide-y">
-                  {data.pendingApprovals.slice(0, queue === "approvals" ? 20 : 6).map((apr) => (
+                  {visibleApprovals.map((apr) => (
                     <li key={apr.id}>
                       <Link
+                        data-queue-item=""
                         href={routes.workspaceApprovals(workspaceSlug)}
-                        className="flex items-start justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/40"
+                        className="flex items-start justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/40 focus-visible:-outline-offset-2"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{apr.title}</p>
@@ -350,11 +402,12 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
                 </div>
               ) : (
                 <ul className="divide-y">
-                  {data.attentionTasks.slice(0, queue === "tasks" ? 25 : 8).map((task) => (
+                  {visibleTasks.map((task) => (
                     <li key={task.id}>
                       <Link
+                        data-queue-item=""
                         href={`${routes.workspaceProject(workspaceSlug, task.projectId)}?tab=tasks&task=${task.id}`}
-                        className="block px-5 py-3 transition-colors hover:bg-muted/40"
+                        className="block px-5 py-3 transition-colors hover:bg-muted/40 focus-visible:-outline-offset-2"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-1.5">
@@ -370,8 +423,8 @@ export function UnifiedInboxView({ organizationId, workspaceSlug, data }: Unifie
                             </Badge>
                           ) : null}
                         </div>
-                        <div className="mt-1.5 flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5">
+                        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <TaskStatusBadge status={task.status} />
                             <TaskPriorityBadge priority={task.priority} />
                           </div>
